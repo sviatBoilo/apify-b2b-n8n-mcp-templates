@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sviatBoilo/apify-b2b-n8n-mcp-suite",
+  "title": "Apify B2B Data, KYB & GEO MCP Suite",
+  "description": "9 Apify B2B MCP tools: domain trust, GEO/llms.txt audit, EU KYB, SEC startups & tenders.",
+  "version": "1.0.0",
+  "websiteUrl": "https://apify.com/sviat-boilo-tools",
+  "repository": {
+    "url": "https://github.com/sviatBoilo/apify-b2b-n8n-mcp-templates",
+    "source": "github",
+    "id": "1480033636"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?actors=sviat-boilo-tools/domain-trust-profiler,sviat-boilo-tools/ai-readiness-auditor,sviat-boilo-tools/eu-kyb-compliance-screener,sviat-boilo-tools/shopify-store-gap-profiler,sviat-boilo-tools/sec-funded-startups,sviat-boilo-tools/eu-new-companies-feed,sviat-boilo-tools/public-tenders-monitor,sviat-boilo-tools/remote-tech-jobs-feed,sviat-boilo-tools/package-release-cve-radar"
+    }
+  ]
+}
