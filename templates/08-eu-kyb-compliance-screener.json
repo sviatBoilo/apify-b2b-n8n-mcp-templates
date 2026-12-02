@@ -1,0 +1,374 @@
+{
+  "name": "Screen EU KYB Compliance & Sanctions",
+  "nodes": [
+    {
+      "id": "56109247-ac08-436a-84fe-2a194495196e",
+      "name": "Submit Entities Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formDescription": "Enter EU VAT IDs, 20-char LEIs, or company names (comma or line separated) to screen via VIES, GLEIF, and OFAC/UN sanctions.",
+        "formFields": {
+          "values": [
+            {
+              "defaultValue": "IE6388047V, DE811128135, Apify Technologies s.r.o.",
+              "fieldLabel": "Entities",
+              "fieldName": "Entities",
+              "fieldType": "textarea",
+              "placeholder": "IE6388047V, DE811128135, Apify Technologies s.r.o.",
+              "requiredField": true
+            }
+          ]
+        },
+        "formTitle": "EU KYB Compliance & Sanctions Screener",
+        "options": {
+          "buttonLabel": "Run KYB Screening",
+          "path": "eu-kyb-compliance-screener",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "EU KYB & Sanctions screening complete! Results have been saved to your n8n Data Table (EU KYB Compliance).",
+              "respondWith": "text"
+            }
+          }
+        },
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "c875b450-d478-4d0c-9858-b39c2f7386c6",
+      "name": "Screen EU KYB & Sanctions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~eu-kyb-compliance-screener/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { entities: String($('Submit Entities Form').item.json.Entities || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), checkVies: true, checkGleif: true, checkSanctions: true } }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/eu-kyb-compliance-screener across EU VIES VAT, GLEIF LEI, and OFAC/UN sanctions.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "9dc8101e-ea18-466c-b068-2712e3389496",
+      "name": "Keep Screened Entities",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.normalizedQuery }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "50730793-8b9f-4ca5-a25e-2173c5a6f656",
+      "name": "Upsert EU KYB Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "EU KYB Compliance"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "normalizedQuery",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Screened Entities').item.json.normalizedQuery }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "normalizedQuery": "={{ $('Keep Screened Entities').item.json.normalizedQuery }}",
+            "inputType": "={{ $('Keep Screened Entities').item.json.inputType || '' }}",
+            "status": "={{ $('Keep Screened Entities').item.json.status }}",
+            "riskLevel": "={{ $('Keep Screened Entities').item.json.riskLevel || '' }}",
+            "verified": "={{ $('Keep Screened Entities').item.json.verified === true }}",
+            "vatNumber": "={{ $('Keep Screened Entities').item.json.vatNumber || '' }}",
+            "vatValid": "={{ $('Keep Screened Entities').item.json.vatValid === true }}",
+            "resolvedCompanyName": "={{ $('Keep Screened Entities').item.json.resolvedCompanyName || '' }}",
+            "lei": "={{ $('Keep Screened Entities').item.json.lei || '' }}",
+            "sanctionsHit": "={{ $('Keep Screened Entities').item.json.sanctionsHit === true }}",
+            "complianceFlags_object": "={{ JSON.stringify($('Keep Screened Entities').item.json.complianceFlags || []) }}"
+          },
+          "schema": [
+            {
+              "id": "normalizedQuery",
+              "displayName": "normalizedQuery",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "inputType",
+              "displayName": "inputType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "riskLevel",
+              "displayName": "riskLevel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "verified",
+              "displayName": "verified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vatNumber",
+              "displayName": "vatNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vatValid",
+              "displayName": "vatValid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolvedCompanyName",
+              "displayName": "resolvedCompanyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lei",
+              "displayName": "lei",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sanctionsHit",
+              "displayName": "sanctionsHit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "complianceFlags_object",
+              "displayName": "complianceFlags_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a2b541b7-0220-422a-9ece-f45eb9b9de04",
+      "name": "Build KYB Screening Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-entities",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Screened Entities').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'EU KYB Screening (' + $('Keep Screened Entities').all().length + '):\\n' + $('Keep Screened Entities').all().map(i => '- ' + (i.json.resolvedCompanyName || i.json.normalizedQuery) + ': status=' + i.json.status + ', risk=' + i.json.riskLevel + ', sanctionsHit=' + i.json.sanctionsHit).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "6589c517-9cf3-4b37-aa52-8ce011ce43d2",
+      "name": "Sticky Note f330e02b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Screen EU KYB & Sanctions.\n2. Create a Data Table named \"EU KYB Compliance\" and select it in Upsert EU KYB Table.\n3. Activate workflow to open the live Web Form URL.",
+        "color": 7,
+        "height": 272,
+        "width": 832
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Verify EU VAT Numbers (VIES), GLEIF LEI & OFAC/UN Sanctions via Web Form\n\n### Who it's for\nFintech onboarding, B2B marketplaces, and compliance/procurement teams automating EU vendor verification and sanctions screening.\n\n### Setup (3 steps)\n1. Activate **EU KYB & Compliance Screener** on Apify (`https://apify.com/sviat-boilo-tools/eu-kyb-compliance-screener`) and copy your API token.\n2. In **Screen EU KYB & Sanctions**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `EU KYB Compliance` (`normalizedQuery`, `inputType`, `status`, `riskLevel`, `verified` [boolean], `vatNumber`, `vatValid` [boolean], `resolvedCompanyName`, `lei`, `sanctionsHit` [boolean], `complianceFlags_object`), link it in **Upsert EU KYB Table**, and publish for the live Web Form.\n\n### Customize\n- Connect a Webhook Trigger or Stripe onboarding event to screen new merchants automatically.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "77546145-6d88-5aed-99c9-5a2e448fb50a",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Submit Entities Form": {
+      "main": [
+        [
+          {
+            "node": "Screen EU KYB & Sanctions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen EU KYB & Sanctions": {
+      "main": [
+        [
+          {
+            "node": "Keep Screened Entities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Screened Entities": {
+      "main": [
+        [
+          {
+            "node": "Upsert EU KYB Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert EU KYB Table": {
+      "main": [
+        [
+          {
+            "node": "Build KYB Screening Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

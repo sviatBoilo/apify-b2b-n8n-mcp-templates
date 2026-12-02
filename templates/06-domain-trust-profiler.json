@@ -1,0 +1,354 @@
+{
+  "name": "Profile Domain Trust & Cold Email Deliverability",
+  "nodes": [
+    {
+      "id": "c45782f1-d9a2-4d79-a3c5-09fed7df5a09",
+      "name": "Submit Domains Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formDescription": "Enter B2B domains (comma or line separated) to inspect MX, SPF, DMARC, RDAP domain age, and deliverability risk.",
+        "formFields": {
+          "values": [
+            {
+              "defaultValue": "apify.com, stripe.com, example.com",
+              "fieldLabel": "Domains",
+              "fieldName": "Domains",
+              "fieldType": "textarea",
+              "placeholder": "apify.com, stripe.com, example.com",
+              "requiredField": true
+            }
+          ]
+        },
+        "formTitle": "Domain Trust & Cold Email Deliverability Profiler",
+        "options": {
+          "buttonLabel": "Run Domain Audit",
+          "path": "domain-trust-profiler",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Domain Trust audit complete! Results have been saved to your n8n Data Table (Domain Trust Audits).",
+              "respondWith": "text"
+            }
+          }
+        },
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "d973290a-7579-44e6-8c88-88b636ee2d2a",
+      "name": "Profile Domain Trust",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~domain-trust-profiler/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { domains: String($('Submit Domains Form').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), includeRdap: true, includeSubdomains: false } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/domain-trust-profiler over pure DNS-over-HTTPS + RDAP ($2.00 / 1,000 domains).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "1c470691-b8bf-4019-9884-d2f929539539",
+      "name": "Keep Valid Profiles",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "ok"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ce145675-da18-4e14-8f5c-c015ebaa26fa",
+      "name": "Upsert Domain Trust Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "Domain Trust Audits"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "domain",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Valid Profiles').item.json.domain }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $('Keep Valid Profiles').item.json.domain }}",
+            "status": "={{ $('Keep Valid Profiles').item.json.status }}",
+            "trustScore": "={{ $('Keep Valid Profiles').item.json.trustScore ?? 0 }}",
+            "deliverabilityRisk": "={{ $('Keep Valid Profiles').item.json.deliverabilityRisk || '' }}",
+            "mailProvider": "={{ $('Keep Valid Profiles').item.json.mailProvider || '' }}",
+            "spfPolicy": "={{ $('Keep Valid Profiles').item.json.spfPolicy || '' }}",
+            "dmarcPolicy": "={{ $('Keep Valid Profiles').item.json.dmarcPolicy || '' }}",
+            "domainAgeDays": "={{ $('Keep Valid Profiles').item.json.domainAgeDays ?? 0 }}",
+            "securityGaps_object": "={{ JSON.stringify($('Keep Valid Profiles').item.json.securityGaps || []) }}"
+          },
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trustScore",
+              "displayName": "trustScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliverabilityRisk",
+              "displayName": "deliverabilityRisk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mailProvider",
+              "displayName": "mailProvider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "spfPolicy",
+              "displayName": "spfPolicy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dmarcPolicy",
+              "displayName": "dmarcPolicy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "domainAgeDays",
+              "displayName": "domainAgeDays",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "securityGaps_object",
+              "displayName": "securityGaps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "78cc7507-590d-46b1-842f-441ce511864f",
+      "name": "Build Domain Trust Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-audited",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Valid Profiles').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'Domain Trust Report (' + $('Keep Valid Profiles').all().length + '):\\n' + $('Keep Valid Profiles').all().map(i => '- ' + i.json.domain + ': score ' + i.json.trustScore + ' (' + i.json.deliverabilityRisk + ' risk), ' + (i.json.mailProvider || 'Unknown MX')).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "ebcf9403-1c9e-4522-a702-42920f95b6c1",
+      "name": "Sticky Note b22ee2bf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Profile Domain Trust.\n2. Create a Data Table named \"Domain Trust Audits\" and select it in Upsert Domain Trust Table.\n3. Activate workflow to open the live Web Form URL.",
+        "color": 7,
+        "height": 272,
+        "width": 1056
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Profile B2B Domain Trust, SPF/DMARC & Cold Email Deliverability via Web Form\n\n### Who it's for\nOutbound sales teams, cold-email agencies, and MSPs vetting B2B domains via DNS-over-HTTPS and IANA RDAP before sending campaigns.\n\n### Setup (3 steps)\n1. Activate **Domain Trust Profiler** on Apify (`https://apify.com/sviat-boilo-tools/domain-trust-profiler`) and copy your API token.\n2. In **Profile Domain Trust**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `Domain Trust Audits` (`domain`, `status`, `trustScore` [number], `deliverabilityRisk`, `mailProvider`, `spfPolicy`, `dmarcPolicy`, `domainAgeDays` [number], `securityGaps_object`), select it in **Upsert Domain Trust Table**, and publish to unlock the live Web Form.\n\n### Customize\n- Swap **Submit Domains Form** for a Google Sheets or Webhook trigger for automated CRM pre-screening.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "02393029-b0d1-5a22-9b94-e56342a7a4f2",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Submit Domains Form": {
+      "main": [
+        [
+          {
+            "node": "Profile Domain Trust",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile Domain Trust": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Profiles": {
+      "main": [
+        [
+          {
+            "node": "Upsert Domain Trust Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Domain Trust Table": {
+      "main": [
+        [
+          {
+            "node": "Build Domain Trust Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

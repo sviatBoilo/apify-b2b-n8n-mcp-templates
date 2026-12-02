@@ -1,0 +1,339 @@
+{
+  "name": "Monitor Daily SEC EDGAR Funded Startups",
+  "nodes": [
+    {
+      "id": "d6f06c77-376c-4a31-a748-56e8fd02e791",
+      "name": "Run Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7ca6d997-d8ae-42d1-baab-399f92603b21",
+      "name": "Fetch SEC Funded Startups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~sec-funded-startups/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { daysBack: 7, maxResults: 15, excludeInvestmentFunds: true, checkOpenJobs: true, dedupeStoreName: \"sec-startups-daily-seen\" } }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/sec-funded-startups synchronously with dedupeStoreName so only newly funded startups are returned and billed.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "ae5a77ae-21cd-420a-b7f7-c640058f95f4",
+      "name": "Keep Valid Filings",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.accessionNumber }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "520ad2da-52ac-4e72-9fdf-614c6e2869f8",
+      "name": "Upsert SEC Startups Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "SEC Funded Startups"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "accessionNumber",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Valid Filings').item.json.accessionNumber }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accessionNumber": "={{ $('Keep Valid Filings').item.json.accessionNumber }}",
+            "filingDate": "={{ $('Keep Valid Filings').item.json.filingDate || '' }}",
+            "companyName": "={{ $('Keep Valid Filings').item.json.companyName }}",
+            "industryGroup": "={{ $('Keep Valid Filings').item.json.industryGroup || '' }}",
+            "totalAmountSoldUsd": "={{ $('Keep Valid Filings').item.json.totalAmountSoldUsd ?? 0 }}",
+            "cityState": "={{ [$('Keep Valid Filings').item.json.city, $('Keep Valid Filings').item.json.state].filter(Boolean).join(', ') }}",
+            "isHiring": "={{ $('Keep Valid Filings').item.json.isHiring === true }}",
+            "openJobsCount": "={{ $('Keep Valid Filings').item.json.openJobsCount ?? 0 }}",
+            "secFilingUrl": "={{ $('Keep Valid Filings').item.json.secFilingUrl }}"
+          },
+          "schema": [
+            {
+              "id": "accessionNumber",
+              "displayName": "accessionNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filingDate",
+              "displayName": "filingDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industryGroup",
+              "displayName": "industryGroup",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalAmountSoldUsd",
+              "displayName": "totalAmountSoldUsd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cityState",
+              "displayName": "cityState",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isHiring",
+              "displayName": "isHiring",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "openJobsCount",
+              "displayName": "openJobsCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "secFilingUrl",
+              "displayName": "secFilingUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e08e0755-2cf5-49d2-8cd5-17df968233f5",
+      "name": "Build SEC Startups Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-startups",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Valid Filings').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'SEC Funded Startups (' + $('Keep Valid Filings').all().length + ' new):\\n' + $('Keep Valid Filings').all().map(i => '- ' + i.json.companyName + (i.json.totalAmountSoldUsd ? ' ($' + i.json.totalAmountSoldUsd + ')' : '') + ' — ' + i.json.secFilingUrl).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "203f06ae-520a-404c-94d3-8a3c587d8f51",
+      "name": "Sticky Note c0f0ce08",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Fetch SEC Funded Startups.\n2. Create a Data Table named \"SEC Funded Startups\" and select it in Upsert SEC Startups Table.",
+        "color": 7,
+        "height": 272,
+        "width": 832
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Track Newly Funded US Startups Daily via SEC EDGAR Form D & Hiring Signals\n\n### Who it's for\nB2B outbound teams, tech recruiters, and VC analysts targeting freshly funded US startups with live ATS hiring signals.\n\n### Setup (3 steps)\n1. Activate **SEC EDGAR Newly Funded Startups** on Apify (`https://apify.com/sviat-boilo-tools/sec-funded-startups`) and copy your API token.\n2. In **Fetch SEC Funded Startups**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `SEC Funded Startups` (`accessionNumber`, `filingDate`, `companyName`, `industryGroup`, `totalAmountSoldUsd` [number], `cityState`, `isHiring` [boolean], `openJobsCount` [number], `secFilingUrl`) and bind it in **Upsert SEC Startups Table**.\n\n### Customize\n- Filter by `minAmountSoldUsd`, `states`, `industries`, or `keyword` inside **Fetch SEC Funded Startups**.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "5c85fade-ff9d-50ba-b127-d44df4559f4e",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Run Daily at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch SEC Funded Startups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch SEC Funded Startups": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Filings": {
+      "main": [
+        [
+          {
+            "node": "Upsert SEC Startups Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert SEC Startups Table": {
+      "main": [
+        [
+          {
+            "node": "Build SEC Startups Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,364 @@
+{
+  "name": "Profile Shopify Stores & Marketing Gaps",
+  "nodes": [
+    {
+      "id": "df4fe7ad-e21f-451f-b421-708097f7239a",
+      "name": "Submit Stores Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formDescription": "Enter Shopify store domains (comma or line separated) to analyze SKUs, pricing, app stack, pixels, and outreach hooks.",
+        "formFields": {
+          "values": [
+            {
+              "defaultValue": "allbirds.com, brooklinen.com, chubbiesshorts.com",
+              "fieldLabel": "Domains",
+              "fieldName": "Domains",
+              "fieldType": "textarea",
+              "placeholder": "allbirds.com, brooklinen.com, chubbiesshorts.com",
+              "requiredField": true
+            }
+          ]
+        },
+        "formTitle": "Shopify Store Analyzer & Marketing Gap Profiler",
+        "options": {
+          "buttonLabel": "Run Shopify Audit",
+          "path": "shopify-store-gap-profiler",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Shopify Store audit complete! Results have been saved to your n8n Data Table (Shopify Store Audits).",
+              "respondWith": "text"
+            }
+          }
+        },
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "cb68bd0a-8867-4877-81bd-3bbdf27e95be",
+      "name": "Profile Shopify Stores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~shopify-store-gap-profiler/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { domains: String($('Submit Stores Form').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), includeCatalogMetrics: true, extractContacts: true } }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/shopify-store-gap-profiler to inspect catalog metrics, app stack, pixels, and marketing gaps.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "76a7d04c-f1cc-4ef6-a4ed-ff512ec77181",
+      "name": "Keep Audited Stores",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.domain }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "7efb7228-7f28-4d89-9321-920a15b0d0a5",
+      "name": "Upsert Shopify Audits Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "Shopify Store Audits"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "domain",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Audited Stores').item.json.domain }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $('Keep Audited Stores').item.json.domain }}",
+            "status": "={{ $('Keep Audited Stores').item.json.status }}",
+            "isShopify": "={{ $('Keep Audited Stores').item.json.isShopify === true }}",
+            "currency": "={{ $('Keep Audited Stores').item.json.currency || '' }}",
+            "productCountSampled": "={{ $('Keep Audited Stores').item.json.productCountSampled ?? 0 }}",
+            "avgPrice": "={{ $('Keep Audited Stores').item.json.avgPrice ?? 0 }}",
+            "storeMaturityScore": "={{ $('Keep Audited Stores').item.json.storeMaturityScore ?? 0 }}",
+            "detectedApps_object": "={{ JSON.stringify($('Keep Audited Stores').item.json.detectedApps || []) }}",
+            "marketingGaps_object": "={{ JSON.stringify($('Keep Audited Stores').item.json.marketingGaps || []) }}",
+            "outreachHook": "={{ $('Keep Audited Stores').item.json.outreachHook || '' }}"
+          },
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isShopify",
+              "displayName": "isShopify",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "productCountSampled",
+              "displayName": "productCountSampled",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "avgPrice",
+              "displayName": "avgPrice",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "storeMaturityScore",
+              "displayName": "storeMaturityScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detectedApps_object",
+              "displayName": "detectedApps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "marketingGaps_object",
+              "displayName": "marketingGaps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "outreachHook",
+              "displayName": "outreachHook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9bd04a68-8d02-46d7-b4ba-9a6ad5035334",
+      "name": "Build Shopify Audit Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-stores",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Audited Stores').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'Shopify Store Audits (' + $('Keep Audited Stores').all().length + '):\\n' + $('Keep Audited Stores').all().map(i => '- ' + i.json.domain + ': score ' + (i.json.storeMaturityScore ?? 0) + '/100, SKUs=' + i.json.productCountSampled + ' — ' + (i.json.outreachHook || '')).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "65bb1c14-9d4c-4a30-bb60-fa3fe9feef9d",
+      "name": "Sticky Note 04c95e91",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Profile Shopify Stores.\n2. Create a Data Table named \"Shopify Store Audits\" and select it in Upsert Shopify Audits Table.\n3. Activate workflow to open the live Web Form URL.",
+        "color": 7,
+        "height": 272,
+        "width": 832
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Analyze Shopify Store App Stacks, SKUs & Marketing Gaps via Web Form\n\n### Who it's for\nShopify CRO/retention agencies (Klaviyo, Yotpo, Recharge partners) and e-commerce sales teams qualifying D2C brands.\n\n### Setup (3 steps)\n1. Activate **Shopify Store Gap Profiler** on Apify (`https://apify.com/sviat-boilo-tools/shopify-store-gap-profiler`) and copy your API token.\n2. In **Profile Shopify Stores**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `Shopify Store Audits` (`domain`, `status`, `isShopify` [boolean], `currency`, `productCountSampled` [number], `avgPrice` [number], `storeMaturityScore` [number], `detectedApps_object`, `marketingGaps_object`, `outreachHook`), link it in **Upsert Shopify Audits Table**, and publish.\n\n### Customize\n- Filter on `marketingGaps_object` (e.g., missing email/SMS retention or reviews apps) before syncing prospects to your CRM.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "1aebacf9-65a5-56cc-b335-be258613dcce",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Submit Stores Form": {
+      "main": [
+        [
+          {
+            "node": "Profile Shopify Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile Shopify Stores": {
+      "main": [
+        [
+          {
+            "node": "Keep Audited Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Audited Stores": {
+      "main": [
+        [
+          {
+            "node": "Upsert Shopify Audits Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Shopify Audits Table": {
+      "main": [
+        [
+          {
+            "node": "Build Shopify Audit Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

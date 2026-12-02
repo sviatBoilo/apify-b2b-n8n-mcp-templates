@@ -1,0 +1,354 @@
+{
+  "name": "Audit Website AI-Readiness & GEO Signals",
+  "nodes": [
+    {
+      "id": "5b491298-fe9e-4df3-ac9f-4f89f1f3389e",
+      "name": "Submit Websites Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formDescription": "Enter websites (comma or line separated) to audit /llms.txt, GPTBot/ClaudeBot robots.txt rules, Schema.org JSON-LD, and outreach hooks.",
+        "formFields": {
+          "values": [
+            {
+              "defaultValue": "apify.com, stripe.com, example.com",
+              "fieldLabel": "Domains",
+              "fieldName": "Domains",
+              "fieldType": "textarea",
+              "placeholder": "apify.com, stripe.com, example.com",
+              "requiredField": true
+            }
+          ]
+        },
+        "formTitle": "Website AI-Readiness & GEO Signals Auditor",
+        "options": {
+          "buttonLabel": "Run GEO Audit",
+          "path": "ai-readiness-geo-auditor",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "AI-Readiness & GEO audit complete! Results have been saved to your n8n Data Table (AI Readiness Audits).",
+              "respondWith": "text"
+            }
+          }
+        },
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "58d359b2-b378-4339-952b-19999fba0413",
+      "name": "Audit AI-Readiness & GEO",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~ai-readiness-auditor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { domains: String($('Submit Websites Form').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), extractContacts: true } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/ai-readiness-auditor to check /llms.txt, AI bot robots.txt rules, Schema.org JSON-LD, and outreachHook ($3.00 / 1,000 sites).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "9a98b790-560d-48f1-a905-f5017bd0b700",
+      "name": "Keep Completed Audits",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "ok"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "08ededfd-ea53-4ec1-b584-ad5f8a156885",
+      "name": "Upsert AI Readiness Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "AI Readiness Audits"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "domain",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Completed Audits').item.json.domain }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $('Keep Completed Audits').item.json.domain }}",
+            "status": "={{ $('Keep Completed Audits').item.json.status }}",
+            "aiReadinessScore": "={{ $('Keep Completed Audits').item.json.aiReadinessScore ?? 0 }}",
+            "readinessGrade": "={{ $('Keep Completed Audits').item.json.readinessGrade || '' }}",
+            "hasLlmsTxt": "={{ $('Keep Completed Audits').item.json.hasLlmsTxt === true }}",
+            "blocksAnyAiBot": "={{ $('Keep Completed Audits').item.json.blocksAnyAiBot === true }}",
+            "hasSchemaJsonLd": "={{ $('Keep Completed Audits').item.json.hasSchemaJsonLd === true }}",
+            "geoGaps_object": "={{ JSON.stringify($('Keep Completed Audits').item.json.geoGaps || []) }}",
+            "outreachHook": "={{ $('Keep Completed Audits').item.json.outreachHook || '' }}"
+          },
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aiReadinessScore",
+              "displayName": "aiReadinessScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "readinessGrade",
+              "displayName": "readinessGrade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasLlmsTxt",
+              "displayName": "hasLlmsTxt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blocksAnyAiBot",
+              "displayName": "blocksAnyAiBot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasSchemaJsonLd",
+              "displayName": "hasSchemaJsonLd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "geoGaps_object",
+              "displayName": "geoGaps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "outreachHook",
+              "displayName": "outreachHook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1be63421-6a8d-4b5a-bc91-80db518096e3",
+      "name": "Build GEO Audit Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-sites",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Completed Audits').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'AI-Readiness Report (' + $('Keep Completed Audits').all().length + '):\\n' + $('Keep Completed Audits').all().map(i => '- ' + i.json.domain + ': Grade ' + i.json.readinessGrade + ' (' + i.json.aiReadinessScore + '/100), llms.txt=' + i.json.hasLlmsTxt + ' — ' + (i.json.outreachHook || '')).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "616783ef-3a4f-432b-9150-7408878a3717",
+      "name": "Sticky Note 77a49e70",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Audit AI-Readiness & GEO.\n2. Create a Data Table named \"AI Readiness Audits\" and select it in Upsert AI Readiness Table.\n3. Activate workflow to open the live Web Form URL.",
+        "color": 7,
+        "height": 272,
+        "width": 1056
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Audit Websites for /llms.txt, AI Bot Access & Schema.org GEO Readiness via Form\n\n### Who it's for\nSEO/GEO agencies and B2B consultants scoring websites for ChatGPT/Claude/Perplexity visibility and generating tailored outreach hooks.\n\n### Setup (3 steps)\n1. Activate **AI-Readiness & GEO Auditor** on Apify (`https://apify.com/sviat-boilo-tools/ai-readiness-auditor`) and copy your API token.\n2. In **Audit AI-Readiness & GEO**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `AI Readiness Audits` (`domain`, `status`, `aiReadinessScore` [number], `readinessGrade`, `hasLlmsTxt` [boolean], `blocksAnyAiBot` [boolean], `hasSchemaJsonLd` [boolean], `geoGaps_object`, `outreachHook`), link it in **Upsert AI Readiness Table**, and publish for the live Form URL.\n\n### Customize\n- Route `outreachHook` straight into your email sequencer or CRM to pitch GEO optimization services.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "14f35767-d806-58d2-92f3-046821285160",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Submit Websites Form": {
+      "main": [
+        [
+          {
+            "node": "Audit AI-Readiness & GEO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit AI-Readiness & GEO": {
+      "main": [
+        [
+          {
+            "node": "Keep Completed Audits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Completed Audits": {
+      "main": [
+        [
+          {
+            "node": "Upsert AI Readiness Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert AI Readiness Table": {
+      "main": [
+        [
+          {
+            "node": "Build GEO Audit Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

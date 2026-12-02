@@ -1,0 +1,335 @@
+{
+  "name": "Monitor Daily EU, UK & Ukraine Public Tenders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "9be5a9ee-53fc-4efd-8774-3356f4a4ea8c",
+      "name": "Run Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~public-tenders-monitor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { sources: [\"eu_ted\", \"uk_fts\", \"prozorro\"], cpvPrefixes: [\"72\", \"48\"], activeOnly: true, publishedWithinDays: 7, maxResults: 25, dedupeStoreName: \"tenders-daily-seen\" } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "5e78e377-b574-4691-9a4f-71697e7184ca",
+      "name": "Fetch New Public Tenders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Calls sviat-boilo-tools/public-tenders-monitor synchronously and uses dedupeStoreName so only new tenders are returned and billed.",
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tenderId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "659f6450-bbc7-4cdd-a507-d0a9fdfc0a16",
+      "name": "Keep Valid Tenders",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "Public Tenders"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "tenderId",
+              "keyValue": "={{ $('Keep Valid Tenders').item.json.tenderId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tenderId": "={{ $('Keep Valid Tenders').item.json.tenderId }}",
+            "sourcePortal": "={{ $('Keep Valid Tenders').item.json.sourcePortal }}",
+            "countryCode": "={{ $('Keep Valid Tenders').item.json.countryCode }}",
+            "title": "={{ $('Keep Valid Tenders').item.json.title }}",
+            "buyerName": "={{ $('Keep Valid Tenders').item.json.buyerName }}",
+            "valueText": "={{ $('Keep Valid Tenders').item.json.valueText || '' }}",
+            "cpvCodes_object": "={{ JSON.stringify($('Keep Valid Tenders').item.json.cpvCodes || []) }}",
+            "deadlineAt": "={{ $('Keep Valid Tenders').item.json.deadlineAt || '' }}",
+            "noticeUrl": "={{ $('Keep Valid Tenders').item.json.noticeUrl }}"
+          },
+          "schema": [
+            {
+              "id": "tenderId",
+              "displayName": "tenderId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourcePortal",
+              "displayName": "sourcePortal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "countryCode",
+              "displayName": "countryCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyerName",
+              "displayName": "buyerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valueText",
+              "displayName": "valueText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cpvCodes_object",
+              "displayName": "cpvCodes_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deadlineAt",
+              "displayName": "deadlineAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "noticeUrl",
+              "displayName": "noticeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cd09dc81-d2b1-4c14-8c4a-1e8ae250419b",
+      "name": "Upsert Public Tenders Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-tenders",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Valid Tenders').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'Daily Public Tenders (' + $('Keep Valid Tenders').all().length + ' new):\\n' + $('Keep Valid Tenders').all().map(i => '- [' + i.json.countryCode + '] ' + i.json.title + (i.json.valueText ? ' (' + i.json.valueText + ')' : '') + ' — ' + i.json.noticeUrl).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d1c81e3-0fed-4c16-8480-3fc54a9aef96",
+      "name": "Build Summary Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Fetch New Public Tenders.\n2. Create a Data Table named \"Public Tenders\" and select it in Upsert Public Tenders Table.",
+        "height": 272,
+        "width": 832,
+        "color": 7
+      },
+      "id": "fb5d923c-f11a-4a0a-8e0a-04c4b84b7de7",
+      "name": "Sticky Note 30bae92f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Monitor EU TED, UK Find a Tender & Ukraine Prozorro Public Tenders\n\n### Who it's for\nGovTech vendors, IT agencies, and B2B sales teams tracking software & IT procurement contracts across Europe, the UK, and Ukraine.\n\n### Setup (3 steps)\n1. Activate **Public Tenders Monitor** on Apify (`https://apify.com/sviat-boilo-tools/public-tenders-monitor`) and copy your API token.\n2. In **Fetch New Public Tenders**, create a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `Public Tenders` with string columns: `tenderId`, `sourcePortal`, `countryCode`, `title`, `buyerName`, `valueText`, `cpvCodes_object`, `deadlineAt`, `noticeUrl`, and select it in **Upsert Public Tenders Table**.\n\n### Customize\n- Edit `cpvPrefixes` (`[\"72\", \"48\"]` = IT/Software), `sources`, or `publishedWithinDays` in **Fetch New Public Tenders**.\n- Connect Slack, Telegram, or Gmail after **Build Summary Digest** to deliver daily alerts.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "a4d91c78-8b2d-4c11-94c6-21a0f5f2e910",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Run Daily at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch New Public Tenders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch New Public Tenders": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Tenders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Tenders": {
+      "main": [
+        [
+          {
+            "node": "Upsert Public Tenders Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Public Tenders Table": {
+      "main": [
+        [
+          {
+            "node": "Build Summary Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,339 @@
+{
+  "name": "Monitor Daily Newly Registered EU Companies",
+  "nodes": [
+    {
+      "id": "2c4e560b-a14d-4490-98d6-1cf2695442ed",
+      "name": "Run Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d75e8565-20c9-4653-a56d-efb4e27b6d66",
+      "name": "Fetch Newly Registered EU Companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~eu-new-companies-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { sources: [\"no_brreg\", \"fi_prh\", \"eu_gleif\"], limitedCompaniesOnly: true, registeredWithinDays: 7, maxResults: 25, dedupeStoreName: \"eu-companies-daily-seen\" } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/eu-new-companies-feed with dedupeStoreName so only net-new incorporations are emitted and billed.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "d53f720b-5c38-4d98-a7bf-afb58f2a207b",
+      "name": "Keep Valid Companies",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.companyId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "84e426b5-f660-40be-bde2-1fe093c40f5d",
+      "name": "Upsert EU Companies Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "EU New Companies"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "companyId",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Valid Companies').item.json.companyId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "companyId": "={{ $('Keep Valid Companies').item.json.companyId }}",
+            "sourceRegistry": "={{ $('Keep Valid Companies').item.json.sourceRegistry }}",
+            "countryCode": "={{ $('Keep Valid Companies').item.json.countryCode }}",
+            "companyName": "={{ $('Keep Valid Companies').item.json.companyName }}",
+            "legalForm": "={{ $('Keep Valid Companies').item.json.legalForm || '' }}",
+            "registrationDate": "={{ $('Keep Valid Companies').item.json.registrationDate || '' }}",
+            "naceCode": "={{ $('Keep Valid Companies').item.json.naceCode || '' }}",
+            "city": "={{ $('Keep Valid Companies').item.json.city || '' }}",
+            "registryUrl": "={{ $('Keep Valid Companies').item.json.registryUrl }}"
+          },
+          "schema": [
+            {
+              "id": "companyId",
+              "displayName": "companyId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceRegistry",
+              "displayName": "sourceRegistry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "countryCode",
+              "displayName": "countryCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "legalForm",
+              "displayName": "legalForm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registrationDate",
+              "displayName": "registrationDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "naceCode",
+              "displayName": "naceCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registryUrl",
+              "displayName": "registryUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ca505765-fca6-45e6-9e3c-9254a1495262",
+      "name": "Build Companies Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-companies",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Valid Companies').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'New EU Companies (' + $('Keep Valid Companies').all().length + '):\\n' + $('Keep Valid Companies').all().map(i => '- [' + i.json.countryCode + '] ' + i.json.companyName + (i.json.city ? ' (' + i.json.city + ')' : '') + ' — ' + i.json.registryUrl).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "b99680c1-e577-4b43-a188-28f402b1942a",
+      "name": "Sticky Note 26475df1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Fetch Newly Registered EU Companies.\n2. Create a Data Table named \"EU New Companies\" and select it in Upsert EU Companies Table.",
+        "color": 7,
+        "height": 272,
+        "width": 832
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Monitor Newly Registered European Companies (Norway, Finland & EU GLEIF)\n\n### Who it's for\nB2B SaaS teams, accounting/legal firms, and outbound sales agencies reaching newly incorporated European businesses.\n\n### Setup (3 steps)\n1. Activate **EU New Company Registrations Feed** on Apify (`https://apify.com/sviat-boilo-tools/eu-new-companies-feed`) and copy your API token.\n2. In **Fetch Newly Registered EU Companies**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `EU New Companies` (`companyId`, `sourceRegistry`, `countryCode`, `companyName`, `legalForm`, `registrationDate`, `naceCode`, `city`, `registryUrl`) and select it in **Upsert EU Companies Table**.\n\n### Customize\n- Filter by NACE codes, country sources (`no_brreg`, `fi_prh`, `eu_gleif`), or `registeredWithinDays` inside **Fetch Newly Registered EU Companies**.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "6f4fcf4a-3f00-51ea-a12d-78c000a1bc2a",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Run Daily at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch Newly Registered EU Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Newly Registered EU Companies": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Companies": {
+      "main": [
+        [
+          {
+            "node": "Upsert EU Companies Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert EU Companies Table": {
+      "main": [
+        [
+          {
+            "node": "Build Companies Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

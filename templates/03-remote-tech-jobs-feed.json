@@ -1,0 +1,339 @@
+{
+  "name": "Aggregate Daily Remote Tech Jobs",
+  "nodes": [
+    {
+      "id": "2cc1b076-9341-4b23-a6f4-05b38a89a0db",
+      "name": "Run Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d7b7af6a-71ee-4820-9104-9fba5c9a1a74",
+      "name": "Fetch Remote Tech Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~remote-tech-jobs-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { query: \"typescript, ai, react\", remoteOnly: true, postedWithinDays: 7, maxResults: 25, includeDescription: false, dedupeStoreName: \"remote-jobs-daily-seen\" } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Calls sviat-boilo-tools/remote-tech-jobs-feed across 5 official remote job APIs with dedupeStoreName enabled.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "9d160b2c-6dfa-4b62-8c72-9b4aae77058e",
+      "name": "Keep Valid Jobs",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.jobId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "661e70a6-497b-4793-95fa-e555cdb12458",
+      "name": "Upsert Remote Jobs Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "Remote Tech Jobs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobId",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep Valid Jobs').item.json.jobId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jobId": "={{ $('Keep Valid Jobs').item.json.jobId }}",
+            "sourceBoard": "={{ $('Keep Valid Jobs').item.json.sourceBoard }}",
+            "title": "={{ $('Keep Valid Jobs').item.json.title }}",
+            "companyName": "={{ $('Keep Valid Jobs').item.json.companyName }}",
+            "location": "={{ $('Keep Valid Jobs').item.json.location || '' }}",
+            "isWorldwide": "={{ $('Keep Valid Jobs').item.json.isWorldwide === true }}",
+            "salaryText": "={{ $('Keep Valid Jobs').item.json.salaryText || '' }}",
+            "publishedAt": "={{ $('Keep Valid Jobs').item.json.publishedAt || '' }}",
+            "applyUrl": "={{ $('Keep Valid Jobs').item.json.applyUrl }}"
+          },
+          "schema": [
+            {
+              "id": "jobId",
+              "displayName": "jobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceBoard",
+              "displayName": "sourceBoard",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isWorldwide",
+              "displayName": "isWorldwide",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryText",
+              "displayName": "salaryText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "applyUrl",
+              "displayName": "applyUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1087bdbb-312b-480f-a338-2ab0ffb752ac",
+      "name": "Build Jobs Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "total-jobs",
+              "name": "totalSaved",
+              "value": "={{ $('Keep Valid Jobs').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "generated-at",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-digest",
+              "name": "summaryDigest",
+              "value": "={{ 'Remote Tech Jobs (' + $('Keep Valid Jobs').all().length + ' new):\\n' + $('Keep Valid Jobs').all().map(i => '- ' + i.json.title + ' @ ' + i.json.companyName + (i.json.salaryText ? ' (' + i.json.salaryText + ')' : '') + ' — ' + i.json.applyUrl).join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "0d2c8188-af6a-4051-bbe8-bf9c549177eb",
+      "name": "Sticky Note ca6fa51f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -96
+      ],
+      "parameters": {
+        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Fetch Remote Tech Jobs.\n2. Create a Data Table named \"Remote Tech Jobs\" and select it in Upsert Remote Jobs Table.",
+        "color": 7,
+        "height": 272,
+        "width": 832
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Aggregate & Deduplicate Daily Remote Tech Jobs from 5 Public APIs\n\n### Who it's for\nRecruiting agencies, niche job boards, career newsletters, and engineers tracking daily remote tech openings.\n\n### Setup (3 steps)\n1. Activate **Remote Tech Jobs Feed** on Apify (`https://apify.com/sviat-boilo-tools/remote-tech-jobs-feed`) and copy your API token.\n2. In **Fetch Remote Tech Jobs**, attach a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `Remote Tech Jobs` (`jobId`, `sourceBoard`, `title`, `companyName`, `location`, `isWorldwide` [boolean], `salaryText`, `publishedAt`, `applyUrl`) and select it in **Upsert Remote Jobs Table**.\n\n### Customize\n- Change `query` (e.g. `\"python, devops\"`), `postedWithinDays`, or `includeDescription` in **Fetch Remote Tech Jobs**.",
+        "height": 340,
+        "width": 1056,
+        "color": 5
+      },
+      "id": "4e3c19ad-b513-5691-ac4c-bdbeaed7e6a2",
+      "name": "Documentation Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        210
+      ]
+    }
+  ],
+  "connections": {
+    "Run Daily at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch Remote Tech Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Remote Tech Jobs": {
+      "main": [
+        [
+          {
+            "node": "Keep Valid Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Jobs": {
+      "main": [
+        [
+          {
+            "node": "Upsert Remote Jobs Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Remote Jobs Table": {
+      "main": [
+        [
+          {
+            "node": "Build Jobs Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
