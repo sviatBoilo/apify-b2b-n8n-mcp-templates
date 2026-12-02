@@ -2,14 +2,15 @@
 
 Fast, zero-browser API Actors built purely on **HTTP, DNS-over-HTTPS (DoH), IANA RDAP, and official government/registry APIs** — averaging **~`$0.06` per 1,000 results in platform compute** with <3s execution times and **Limited Permissions**.
 
-All **9 n8n workflows** in `./templates/` are pre-configured with native **n8n Data Tables** (automatic upsert deduplication), retry logic, and digest summaries — including **5 daily scheduled delta monitors** and **4 interactive n8n Form web apps**.
+All **10 n8n workflows** in `./templates/` are pre-configured with native **n8n Data Tables** (automatic upsert deduplication), retry logic, and digest summaries — including **1 flagship multi-stage B2B qualification pipeline**, **5 daily scheduled delta monitors**, and **4 interactive n8n Form web apps**.
 
 ---
 
-## 9-Actor Portfolio & Ready-to-Import n8n Templates
+## Flagship Multi-Stage Pipeline & 9-Actor Portfolio Templates
 
 | # | Actor & Use Case | Price / 1k | Apify Store | Ready n8n Template |
 |---|---|---|---|---|
+| 10 | **Flagship: B2B Lead Trust, Deliverability & GEO Qualifier** (Parallel Enrichment + Merge + MX Gate + 3-Tier Switch Routing) | `$2.00 + $3.00` | [Domain Trust](https://apify.com/sviat-boilo-tools/domain-trust-profiler) + [AI-Readiness](https://apify.com/sviat-boilo-tools/ai-readiness-auditor) | [`10-b2b-lead-trust-geo-pipeline.json`](./templates/10-b2b-lead-trust-geo-pipeline.json) *(Multi-Stage Web Form)* |
 | 1 | **Public Tenders Monitor** (EU TED, UK Find a Tender & Ukraine Prozorro) | `$5.00` | [Open Actor](https://apify.com/sviat-boilo-tools/public-tenders-monitor) | [`01-public-tenders-monitor.json`](./templates/01-public-tenders-monitor.json) |
 | 2 | **EU New Company Registrations Feed** (Norway Brønnøysund, Finland PRH & GLEIF) | `$4.00` | [Open Actor](https://apify.com/sviat-boilo-tools/eu-new-companies-feed) | [`02-eu-new-companies-feed.json`](./templates/02-eu-new-companies-feed.json) |
 | 3 | **Remote Tech Jobs Feed** (Himalayas, RemoteOK, Remotive, Arbeitnow & Jobicy) | `$2.00` | [Open Actor](https://apify.com/sviat-boilo-tools/remote-tech-jobs-feed) | [`03-remote-tech-jobs-feed.json`](./templates/03-remote-tech-jobs-feed.json) |
