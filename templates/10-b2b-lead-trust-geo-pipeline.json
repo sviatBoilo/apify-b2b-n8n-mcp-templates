@@ -1,51 +1,67 @@
 {
-  "name": "Qualify B2B Leads via Domain Trust, GEO Audit & Priority Routing",
+  "name": "Qualify B2B Leads via Trust, KYB Compliance, GEO Audit & Gemini AI Outreach",
   "nodes": [
     {
-      "id": "0449969f-b6f9-4023-89fe-6474acb9ec3e",
-      "name": "Sticky Note 011944a6",
+      "id": "17f34cfd-40be-4598-8eff-9b81edc7dfd5",
+      "name": "Sticky Note f842653c",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -32,
-        -96
+        368
       ],
       "parameters": {
-        "content": "## B2B Lead Trust, Deliverability & AI-Readiness (GEO) Pipeline\n\n### Who is this for?\nB2B outbound teams, cold-email agencies, and SEO/GEO consultants who want to qualify prospect domains before launching campaigns — combining **email deliverability health** with **AI search visibility**.\n\n### How it works\n1. **Form Trigger** accepts a list of target B2B domains.\n2. **Parallel Apify Enrichment** runs two fast checks simultaneously (pure HTTP/DNS, no headless browser):\n   - `Domain Trust & Deliverability Profiler` (MX, SPF, DMARC, RDAP age)\n   - `Website AI-Readiness & GEO Auditor` (`/llms.txt`, GPTBot/ClaudeBot robots rules, Schema.org JSON-LD)\n3. **Resilient Error Branch**: Both HTTP nodes retry 3x and route upstream failures to **Capture Upstream API Error**.\n4. **Merge & Tiered Routing**: Joins both signals by `domain`, filters out no-MX domains, tags 3 priority tiers, upserts to `Qualified B2B Leads`, and builds a summary digest.\n\n### 3-Step Setup\n1. **Apify Credential**: Add a **Simplified Custom Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both HTTP Request nodes.\n2. **Apify Actors**: Enable `sviat-boilo-tools/domain-trust-profiler` and `sviat-boilo-tools/ai-readiness-auditor` on Apify Store.\n3. **n8n Data Table**: Create `Qualified B2B Leads` with 16 columns (`domain`, `leadTier`, `trustScore`, `deliverabilityRisk`, `mailProvider`, `spfPolicy`, `dmarcPolicy`, `aiReadinessScore`, `readinessGrade`, `hasLlmsTxt`, `blocksAnyAiBot`, `hasSchemaJsonLd`, `outreachHook`, `securityGaps_object`, `geoGaps_object`, `auditedAt`) and select it in **Upsert Qualified Lead**.",
+        "content": "## B2B Outbound, KYB Compliance & GEO AI Lead Engine\n\n### Who is this for?\nB2B sales ops teams, cold-email agencies, and SEO/GEO consultancies automating prospect qualification, EU KYB sanctions screening, AI email copywriting, Google Sheets CRM sync, and Gmail draft creation.\n\n### Required Setup (5 Credentials)\n1. **Apify API Token** (`Simplified Custom Auth`): Header `Authorization: Bearer YOUR_APIFY_TOKEN` on the 3 Apify HTTP nodes (`domain-trust-profiler`, `ai-readiness-auditor`, `eu-kyb-compliance-screener`).\n2. **Google Gemini API**: Connect to `Google Gemini Chat Model`.\n3. **Gmail OAuth2**: Connect to `Create Gmail Outreach Draft`.\n4. **Google Sheets OAuth2**: Connect to `Sync Hot Lead to Google Sheets` (`B2B Outbound CRM Leads` / sheet `Qualified Leads`).\n5. **Slack Bot Token**: Connect to `#sales-leads`, `#compliance-alerts`, and `#ops-alerts`.\n6. **n8n Data Table**: Create `Qualified B2B Leads` (16 columns) and bind it in `Archive Unreachable Domain` and `Upsert Lead to Data Table`.",
         "color": 5,
         "width": 384,
-        "height": 512
+        "height": 656
       }
     },
     {
-      "id": "79d45737-c1f2-4a66-8a94-5bc350e8ee5e",
-      "name": "Sticky Note 83d5a87c",
+      "id": "71ba6713-4944-4ec0-838a-ee9f85980d20",
+      "name": "Sticky Note 6c2336ab",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1216,
-        -48
+        464,
+        192
       ],
       "parameters": {
-        "content": "### Lead Priority Rules\n- **Hot GEO Lead** (`trustScore >= 70` AND `aiReadinessScore < 85`): Healthy inbox infrastructure with clear AI/GEO gaps -> top prospects for AI search / SEO outreach.\n- **Deliverability Fix** (`deliverabilityRisk == \"high\"` OR `trustScore < 70`): Missing SPF/DMARC -> route to technical deliverability sequence.\n- **AI-Ready Nurture** (Fallback): Strong trust and strong GEO -> store for long-term nurture.\n- **Unreachable (No MX)**: Archived cleanly so dead domains never burn sender reputation.\n\n### Optional Extensions\nAttach a **Slack**, **HubSpot**, or **Gmail** node right after **Build Batch Digest** to notify reps automatically after each batch.",
+        "content": "### Stage 2: Deliverability Gate, Loop & EU KYB Screening\n- Joins DNS/RDAP deliverability with /llms.txt and AI-bot GEO audit by domain.\n- Excludes domains with no active MX records (Has Active Email MX?) to protect sender reputation.\n- Loops through each reachable domain 1-by-1 (Loop Per Reachable Lead) to screen corporate registration and sanctions (Screen EU KYB & Sanctions) before AI outreach drafting.",
         "color": 4,
-        "width": 608,
-        "height": 640
+        "width": 640,
+        "height": 448
       }
     },
     {
-      "id": "fe84a4e8-7501-4fd7-ad32-a186779e0936",
-      "name": "Submit B2B Domains Form",
+      "id": "c738db64-641c-4268-bf4a-8865b7d5cf81",
+      "name": "Sticky Note cc310005",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        80
+      ],
+      "parameters": {
+        "content": "### Stage 3: AI Copywriting, Gmail Drafts, Google Sheets CRM & Slack\n- Compliance Hold: Sanctions hits or high-risk entities trigger Slack #compliance-alerts and block automated outreach.\n- Hot GEO Lead (Trust >= 70 and GEO < 95): Google Gemini writes a tailored cold email citing real DNS + GEO gaps, saves a Gmail Draft, syncs to Google Sheets, and pings #sales-leads.\n- Error Protection: HTTP error outputs and Catch Workflow Failures route incidents to #ops-alerts.",
+        "color": 6,
+        "width": 1232,
+        "height": 368
+      }
+    },
+    {
+      "id": "27c6e75b-d46d-42a0-971b-15f1697618eb",
+      "name": "Submit B2B Prospect Batch",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.6,
       "position": [
         0,
-        144
+        560
       ],
       "parameters": {
         "authentication": "none",
-        "formTitle": "B2B Lead Trust, Deliverability & AI-Readiness Qualifier",
-        "formDescription": "Enter prospect domains (comma or line separated) to audit DNS/SPF/DMARC deliverability and /llms.txt/AI-bot readiness, segment lead tiers, and store qualified hooks.",
+        "formTitle": "B2B Outbound, KYB Compliance & GEO Lead Engine",
+        "formDescription": "Submit target prospect domains (comma or line separated) to audit email deliverability, AI search readiness (/llms.txt & bots), EU KYB/sanctions risk, and auto-draft personalized outreach.",
         "formFields": {
           "values": [
             {
@@ -55,30 +71,50 @@
               "placeholder": "apify.com, stripe.com, example.com",
               "defaultValue": "apify.com, stripe.com, example.com",
               "requiredField": true
+            },
+            {
+              "fieldLabel": "Primary Offer Focus",
+              "fieldName": "OfferFocus",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "AI Search (GEO) & llms.txt Optimization"
+                  },
+                  {
+                    "option": "Cold Email Deliverability & DMARC Remediation"
+                  },
+                  {
+                    "option": "Full Outbound & Compliance Audit"
+                  }
+                ]
+              },
+              "defaultValue": "AI Search (GEO) & llms.txt Optimization",
+              "requiredField": true
             }
           ]
         },
         "responseMode": "lastNode",
         "options": {
-          "buttonLabel": "Qualify B2B Leads",
-          "path": "b2b-lead-trust-geo-pipeline",
+          "buttonLabel": "Qualify & Generate Outreach",
+          "path": "b2b-lead-kyb-geo-ai-engine",
           "respondWithOptions": {
             "values": {
               "respondWith": "text",
-              "formSubmittedText": "B2B lead qualification finished! Results saved to Qualified B2B Leads."
+              "formSubmittedText": "B2B batch processed! Qualified leads synced to Google Sheets, Data Tables, Gmail drafts, and Slack."
             }
           }
         }
       }
     },
     {
-      "id": "e65dfd31-0490-432a-b377-6616a625d854",
-      "name": "Profile Domain Trust",
+      "id": "95b91a0e-c1e2-4a76-9a12-d8f0de8bb9b6",
+      "name": "Profile Domain Trust & DNS",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
         224,
-        0
+        464
       ],
       "parameters": {
         "method": "POST",
@@ -88,12 +124,12 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { domains: String($('Submit B2B Domains Form').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), includeRdap: true, includeSubdomains: false } }}",
+        "jsonBody": "={{ { domains: String($('Submit B2B Prospect Batch').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), includeRdap: true, includeSubdomains: false } }}",
         "options": {
           "timeout": 60000
         }
       },
-      "notes": "Audits MX, SPF, DMARC, mail provider, and RDAP domain age via sviat-boilo-tools/domain-trust-profiler.",
+      "notes": "Audits MX, SPF, DMARC, mail provider, and RDAP domain age via Apify Domain Trust Profiler.",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
@@ -106,13 +142,13 @@
       }
     },
     {
-      "id": "3fd17c76-be40-4b7b-917a-3e246f9b8a2b",
+      "id": "5e677e05-1fde-4321-8a27-25bcd9a6dd42",
       "name": "Merge Trust & GEO Signals",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
         496,
-        176
+        512
       ],
       "parameters": {
         "mode": "combine",
@@ -122,56 +158,35 @@
       }
     },
     {
-      "id": "4bd5dcd3-6efc-42d1-a364-b88721d3dae1",
-      "name": "Capture Upstream API Error",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "id": "2c859f00-aebb-48f8-8d31-2b370036d4ed",
+      "name": "Send Failure Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
       "position": [
-        608,
-        240
+        1648,
+        416
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
-        "assignments": {
-          "assignments": [
-            {
-              "id": "err-msg",
-              "name": "errorMessage",
-              "value": "={{ $json.error?.message || $json.message || \"Upstream Apify actor request failed\" }}",
-              "type": "string"
-            },
-            {
-              "id": "err-status",
-              "name": "httpStatus",
-              "value": "={{ Number($json.error?.status || 500) }}",
-              "type": "number"
-            },
-            {
-              "id": "err-domains",
-              "name": "submittedDomains",
-              "value": "={{ $('Submit B2B Domains Form').item.json.Domains || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-time",
-              "name": "failedAt",
-              "value": "={{ $now.toISO() }}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "notes": "Captures HTTP error items from either Apify Actor branch for alerting or inspection."
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#ops-alerts"
+        },
+        "messageType": "text",
+        "text": "={{ 'B2B Pipeline Error: ' + ($json.execution?.error?.message || $json.error?.message || $json.message || 'Upstream API or node failure') + ' at ' + $now.toISO() }}"
+      }
     },
     {
-      "id": "4041eeb8-45f9-4e07-93a6-5f4d607fd818",
+      "id": "c5f8f068-d455-414a-8aff-af162895dd64",
       "name": "Audit AI-Readiness & GEO",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
         224,
-        288
+        896
       ],
       "parameters": {
         "method": "POST",
@@ -181,12 +196,12 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { domains: String($('Submit B2B Domains Form').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), extractContacts: true } }}",
+        "jsonBody": "={{ { domains: String($('Submit B2B Prospect Batch').item.json.Domains || '').split(/[\\n,]+/).map(s => s.trim()).filter(Boolean), extractContacts: true } }}",
         "options": {
           "timeout": 60000
         }
       },
-      "notes": "Checks /llms.txt, GPTBot/ClaudeBot/PerplexityBot access, Schema.org JSON-LD, and outreachHook.",
+      "notes": "Checks /llms.txt, GPTBot/ClaudeBot access, Schema.org JSON-LD, publicEmails, and outreachHook.",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
@@ -199,13 +214,25 @@
       }
     },
     {
-      "id": "1de0e1ba-023a-4292-9123-0d73fa5c3418",
-      "name": "Keep Valid Enrichments",
+      "id": "c9715f54-2f27-460e-9965-109251f56b8e",
+      "name": "Catch Workflow Failures",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        1040
+      ],
+      "parameters": {},
+      "notes": "Captures runtime errors anywhere in the workflow and routes them to Slack alerts."
+    },
+    {
+      "id": "2ba25b93-8735-42bd-83da-4318e52ab1c1",
+      "name": "Keep Valid Audits",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
         720,
-        176
+        512
       ],
       "parameters": {
         "conditions": {
@@ -237,13 +264,13 @@
       }
     },
     {
-      "id": "85993f73-1e24-4049-b320-ee523bc142d9",
+      "id": "4b3ec8c2-1497-44d7-bea1-1265d9bd56f3",
       "name": "Has Active Email MX?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1024,
-        560
+        944,
+        512
       ],
       "parameters": {
         "conditions": {
@@ -268,18 +295,368 @@
       }
     },
     {
-      "id": "046cc748-2b79-4e15-98ed-cd3e3c678899",
-      "name": "Route Lead Priority",
+      "id": "1fcdb087-cc43-4a30-b54f-e1911e53f6a0",
+      "name": "Build Executive Batch Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        32
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "exec-total",
+              "name": "totalProcessedLeads",
+              "value": "={{ $('Loop Per Reachable Lead').all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "exec-domains",
+              "name": "auditedSummary",
+              "value": "={{ $('Merge Trust & GEO Signals').all().map(i => i.json.domain + ' (Trust ' + (i.json.trustScore ?? 0) + ', GEO ' + (i.json.aiReadinessScore ?? 0) + ')').join(' | ') }}",
+              "type": "string"
+            },
+            {
+              "id": "exec-ts",
+              "name": "completedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "e3da0048-620a-4501-9dca-911cbf2e410a",
+      "name": "Extract Entity for KYB Check",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        224
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "kyb-entity",
+              "name": "entityQuery",
+              "value": "={{ String($json.domain || '').replace(/^www\\./i, '').split('.')[0] }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a891d719-c925-477f-aa9e-bc3eedab8412",
+      "name": "Merge KYB Compliance Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1648,
+        192
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition"
+      }
+    },
+    {
+      "id": "ac56a549-bc3f-4cda-baad-501de25080de",
+      "name": "Loop Per Reachable Lead",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        976,
+        288
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "id": "f1c4abbc-19cd-4299-a5fd-f24d3c9d40f5",
+      "name": "Archive Unreachable Domain",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        560
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_ID",
+          "cachedResultName": "Qualified B2B Leads"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "domain",
+              "condition": "eq",
+              "keyValue": "={{ $json.domain }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "leadTier": "unreachable_no_mx",
+            "trustScore": "={{ $json.trustScore ?? 0 }}",
+            "deliverabilityRisk": "={{ $json.deliverabilityRisk || \"high\" }}",
+            "mailProvider": "={{ $json.mailProvider || \"None\" }}",
+            "spfPolicy": "={{ $json.spfPolicy || \"\" }}",
+            "dmarcPolicy": "={{ $json.dmarcPolicy || \"\" }}",
+            "aiReadinessScore": "={{ $json.aiReadinessScore ?? 0 }}",
+            "readinessGrade": "={{ $json.readinessGrade || \"\" }}",
+            "hasLlmsTxt": "={{ $json.hasLlmsTxt === true }}",
+            "blocksAnyAiBot": "={{ $json.blocksAnyAiBot === true }}",
+            "hasSchemaJsonLd": "={{ $json.hasSchemaJsonLd === true }}",
+            "outreachHook": "No active MX records — excluded from outbound email sequences.",
+            "securityGaps_object": "={{ JSON.stringify($json.securityGaps || []) }}",
+            "geoGaps_object": "={{ JSON.stringify($json.geoGaps || []) }}",
+            "auditedAt": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leadTier",
+              "displayName": "leadTier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trustScore",
+              "displayName": "trustScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deliverabilityRisk",
+              "displayName": "deliverabilityRisk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mailProvider",
+              "displayName": "mailProvider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "spfPolicy",
+              "displayName": "spfPolicy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dmarcPolicy",
+              "displayName": "dmarcPolicy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aiReadinessScore",
+              "displayName": "aiReadinessScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "readinessGrade",
+              "displayName": "readinessGrade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasLlmsTxt",
+              "displayName": "hasLlmsTxt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blocksAnyAiBot",
+              "displayName": "blocksAnyAiBot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasSchemaJsonLd",
+              "displayName": "hasSchemaJsonLd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "outreachHook",
+              "displayName": "outreachHook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "securityGaps_object",
+              "displayName": "securityGaps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "geoGaps_object",
+              "displayName": "geoGaps_object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "auditedAt",
+              "displayName": "auditedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "118c1dae-4b70-4d2c-b79c-bd58d1461047",
+      "name": "Screen EU KYB & Sanctions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1424,
+        368
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~eu-kyb-compliance-screener/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { entities: [ $json.entityQuery ], checkVies: true, checkGleif: true, checkSanctions: true } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Screens resolved company name via EU VIES, GLEIF LEI, and OFAC/UN sanctions.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "128a59c2-ffb9-430d-995c-684d1b517eee",
+      "name": "Segment by KYB, Trust & GEO",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.5,
       "position": [
-        1248,
-        352
+        1872,
+        176
       ],
       "parameters": {
         "mode": "rules",
         "rules": {
           "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "Compliance Hold",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.sanctionsHit }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": true
+                  },
+                  {
+                    "leftValue": "={{ $json.riskLevel }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "high"
+                  }
+                ],
+                "combinator": "or"
+              }
+            },
             {
               "renameOutput": true,
               "outputKey": "Hot GEO Lead",
@@ -304,88 +681,158 @@
                       "type": "number",
                       "operation": "lt"
                     },
-                    "rightValue": 85
+                    "rightValue": 95
                   }
                 ],
                 "combinator": "and"
-              }
-            },
-            {
-              "renameOutput": true,
-              "outputKey": "Deliverability Fix",
-              "conditions": {
-                "options": {
-                  "caseSensitive": false,
-                  "leftValue": "",
-                  "typeValidation": "strict"
-                },
-                "conditions": [
-                  {
-                    "leftValue": "={{ $json.deliverabilityRisk }}",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    },
-                    "rightValue": "high"
-                  },
-                  {
-                    "leftValue": "={{ $json.trustScore }}",
-                    "operator": {
-                      "type": "number",
-                      "operation": "lt"
-                    },
-                    "rightValue": 70
-                  }
-                ],
-                "combinator": "or"
               }
             }
           ]
         },
         "options": {
           "fallbackOutput": "extra",
-          "renameFallbackOutput": "AI-Ready Nurture"
+          "renameFallbackOutput": "Deliverability or Nurture"
         }
       }
     },
     {
-      "id": "36541e4e-939c-4620-9c1c-7dbfb02335b1",
-      "name": "Draft Hot GEO Pitch",
+      "id": "ef70ec98-f565-4ade-80d9-8a740bf2f079",
+      "name": "Prepare Compliance Hold",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1472,
-        176
+        2144,
+        128
       ],
       "parameters": {
         "mode": "manual",
-        "includeOtherFields": true,
+        "includeOtherFields": false,
         "assignments": {
           "assignments": [
             {
-              "id": "tier-hot",
-              "name": "assignedTier",
-              "value": "hot_geo_lead",
+              "id": "comp-domain",
+              "name": "domain",
+              "value": "={{ $json.domain }}",
               "type": "string"
             },
             {
-              "id": "hook-hot",
-              "name": "assignedHook",
-              "value": "={{ $json.outreachHook || (\"Strong domain trust (\" + $json.trustScore + \"/100) on \" + ($json.mailProvider || \"business email\") + \", but AI-Readiness is \" + ($json.readinessGrade || \"low\") + \" (\" + ($json.aiReadinessScore ?? 0) + \"/100): missing \" + (!$json.hasLlmsTxt ? \"/llms.txt \" : \"\") + ($json.blocksAnyAiBot ? \"and blocking AI bots\" : \"GEO structured markup\")) }}",
+              "id": "comp-tier",
+              "name": "assignedTier",
+              "value": "compliance_hold",
               "type": "string"
+            },
+            {
+              "id": "comp-hook",
+              "name": "assignedHook",
+              "value": "={{ \"KYB Hold (\" + ($json.riskLevel || \"high\") + \", sanctionsHit=\" + ($json.sanctionsHit === true) + \"): do not automate outbound without legal review.\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-trust",
+              "name": "trustScore",
+              "value": "={{ $json.trustScore ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "comp-deliv",
+              "name": "deliverabilityRisk",
+              "value": "={{ $json.deliverabilityRisk || \"unknown\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-mail",
+              "name": "mailProvider",
+              "value": "={{ $json.mailProvider || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-spf",
+              "name": "spfPolicy",
+              "value": "={{ $json.spfPolicy || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-dmarc",
+              "name": "dmarcPolicy",
+              "value": "={{ $json.dmarcPolicy || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-geo",
+              "name": "aiReadinessScore",
+              "value": "={{ $json.aiReadinessScore ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "comp-grade",
+              "name": "readinessGrade",
+              "value": "={{ $json.readinessGrade || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "comp-llms",
+              "name": "hasLlmsTxt",
+              "value": "={{ $json.hasLlmsTxt === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "comp-bot",
+              "name": "blocksAnyAiBot",
+              "value": "={{ $json.blocksAnyAiBot === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "comp-schema",
+              "name": "hasSchemaJsonLd",
+              "value": "={{ $json.hasSchemaJsonLd === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "comp-sec",
+              "name": "securityGaps",
+              "value": "={{ $json.securityGaps || [] }}",
+              "type": "array"
+            },
+            {
+              "id": "comp-geog",
+              "name": "geoGaps",
+              "value": "={{ $json.geoGaps || [] }}",
+              "type": "array"
             }
           ]
         }
       }
     },
     {
-      "id": "f65ed5a8-69a6-47e4-ad52-4709507ef473",
-      "name": "Upsert Qualified Lead",
+      "id": "45c6a3dc-8308-4c93-a74d-964dd1085fc1",
+      "name": "Alert Compliance on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2368,
+        128
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#compliance-alerts"
+        },
+        "messageType": "text",
+        "text": "={{ 'KYB Compliance Hold: *' + $json.domain + '* flagged during sanctions/risk screening — review before outreach.' }}"
+      }
+    },
+    {
+      "id": "ce1167eb-c200-4a3b-8829-a54734737a31",
+      "name": "Upsert Lead to Data Table",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1696,
-        464
+        2624,
+        224
       ],
       "parameters": {
         "resource": "row",
@@ -576,103 +1023,234 @@
       }
     },
     {
-      "id": "8785907c-03cf-4e89-812e-17a0b57505c9",
-      "name": "Tag Deliverability Fix",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "id": "c2ce234e-1877-4301-8af8-236875eec231",
+      "name": "AI Outreach Strategist",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
       "position": [
-        1472,
-        368
+        2144,
+        320
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": true,
-        "assignments": {
-          "assignments": [
+        "promptType": "define",
+        "text": "={{ 'Generate a concise, high-converting B2B cold email draft and lead priority score for this prospect.\\nOffer Focus: ' + ($('Submit B2B Prospect Batch').first().json.OfferFocus || 'GEO Audit') + '\\nDomain: ' + $json.domain + '\\nPage Title: ' + ($json.pageTitle || 'N/A') + '\\nTrust Score: ' + ($json.trustScore ?? 0) + '/100 (' + ($json.mailProvider || 'unknown') + ', DMARC=' + ($json.dmarcPolicy || 'none') + ')\\nAI-Readiness Score: ' + ($json.aiReadinessScore ?? 0) + '/100 (Grade ' + ($json.readinessGrade || 'N/A') + ', hasLlmsTxt=' + $json.hasLlmsTxt + ', blocksAnyAiBot=' + $json.blocksAnyAiBot + ')\\nSecurity Gaps: ' + JSON.stringify($json.securityGaps || []) + '\\nGEO Gaps: ' + JSON.stringify($json.geoGaps || []) + '\\nDetected SaaS Stack: ' + JSON.stringify($json.saasSignals || []) + '\\nVerified Legal Name (KYB): ' + ($json.resolvedCompanyName || 'Unverified') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
             {
-              "id": "tier-deliv",
-              "name": "assignedTier",
-              "value": "deliverability_fix",
-              "type": "string"
-            },
-            {
-              "id": "hook-deliv",
-              "name": "assignedHook",
-              "value": "={{ \"Deliverability gap (\" + ($json.deliverabilityRisk || \"risk\") + \"): Trust \" + ($json.trustScore ?? 0) + \"/100, SPF=\" + ($json.spfPolicy || \"missing\") + \", DMARC=\" + ($json.dmarcPolicy || \"missing\") }}",
-              "type": "string"
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are a senior B2B technical outbound strategist. Keep emailBody under 110 words, mention 2 concrete technical observations from the domain audit, never fabricate metrics, and return valid JSON matching the schema."
             }
           ]
         }
       }
     },
     {
-      "id": "920a1a9c-4db0-4156-9f27-c9b659cee6ab",
-      "name": "Tag Nurture Lead",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "id": "c91ce24f-9b5b-434c-b9db-5e163053631d",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
       "position": [
-        1472,
-        560
+        2160,
+        544
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": true,
-        "assignments": {
-          "assignments": [
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.3,
+          "maxOutputTokens": 800
+        }
+      }
+    },
+    {
+      "id": "6222388d-8093-429c-b17b-5edf247846ea",
+      "name": "Structured Email Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2288,
+        544
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"subjectLine\":\"Quick note on domain AI search visibility\",\"emailBody\":\"Hi team, noticed strong domain trust but missing /llms.txt...\",\"recommendedAction\":\"Send AI Search (GEO) Audit brief\",\"priorityScore\":88}"
+      }
+    },
+    {
+      "id": "a416cf91-79a6-4a5e-b599-179aa763547c",
+      "name": "Create Gmail Outreach Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        320
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.output.subjectLine }}",
+        "emailType": "text",
+        "message": "={{ $json.output.emailBody }}",
+        "options": {
+          "sendTo": "={{ $('Merge KYB Compliance Data').item.json.publicEmails?.[0] || ('team@' + $('Merge KYB Compliance Data').item.json.domain) }}"
+        }
+      }
+    },
+    {
+      "id": "408b0dc9-c274-477a-a1be-300a0ab4dff0",
+      "name": "Sync Hot Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        320
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "B2B Outbound CRM Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Qualified Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "domain"
+          ],
+          "value": {
+            "domain": "={{ $('Merge KYB Compliance Data').item.json.domain }}",
+            "leadTier": "hot_geo_lead",
+            "trustScore": "={{ $('Merge KYB Compliance Data').item.json.trustScore ?? 0 }}",
+            "aiReadinessScore": "={{ $('Merge KYB Compliance Data').item.json.aiReadinessScore ?? 0 }}",
+            "kybStatus": "={{ $('Merge KYB Compliance Data').item.json.verified ? 'Verified' : 'Unverified' }}",
+            "aiPriorityScore": "={{ $('AI Outreach Strategist').item.json.output.priorityScore ?? 85 }}",
+            "draftSubject": "={{ $('AI Outreach Strategist').item.json.output.subjectLine }}",
+            "contactEmail": "={{ $('Merge KYB Compliance Data').item.json.publicEmails?.[0] || '' }}",
+            "updatedAt": "={{ $now.toISO() }}"
+          },
+          "schema": [
             {
-              "id": "tier-nurture",
-              "name": "assignedTier",
-              "value": "ai_ready_nurture",
-              "type": "string"
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
             },
             {
-              "id": "hook-nurture",
-              "name": "assignedHook",
-              "value": "={{ $json.outreachHook || (\"High Trust (\" + $json.trustScore + \") and AI-Ready (\" + ($json.aiReadinessScore ?? 0) + \") — add to nurture list\") }}",
-              "type": "string"
+              "id": "leadTier",
+              "displayName": "leadTier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "trustScore",
+              "displayName": "trustScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "aiReadinessScore",
+              "displayName": "aiReadinessScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "kybStatus",
+              "displayName": "kybStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "aiPriorityScore",
+              "displayName": "aiPriorityScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "draftSubject",
+              "displayName": "draftSubject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "contactEmail",
+              "displayName": "contactEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "updatedAt",
+              "displayName": "updatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
             }
           ]
         }
       }
     },
     {
-      "id": "d52ccbc9-45e8-471f-bef1-c5cd90188488",
-      "name": "Tag Unreachable Domain",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "id": "4b89e161-5432-40fe-85ae-bb9a22400c6e",
+      "name": "Notify Sales on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
       "position": [
-        1472,
-        752
+        2944,
+        320
       ],
       "parameters": {
-        "mode": "manual",
-        "includeOtherFields": true,
-        "assignments": {
-          "assignments": [
-            {
-              "id": "tier-unreach",
-              "name": "assignedTier",
-              "value": "unreachable_no_mx",
-              "type": "string"
-            },
-            {
-              "id": "hook-unreach",
-              "name": "assignedHook",
-              "value": "No active MX records — excluded from email outreach",
-              "type": "string"
-            }
-          ]
-        }
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-leads"
+        },
+        "messageType": "text",
+        "text": "={{ 'Hot B2B Lead Qualified: *' + $('Merge KYB Compliance Data').item.json.domain + '* | Trust: ' + ($('Merge KYB Compliance Data').item.json.trustScore ?? 0) + '/100 | GEO: ' + ($('Merge KYB Compliance Data').item.json.aiReadinessScore ?? 0) + '/100 | Gmail Draft Subject: ' + $('AI Outreach Strategist').item.json.output.subjectLine }}"
       }
     },
     {
-      "id": "de74c418-3d5b-4650-8e62-9617d8b2f273",
-      "name": "Build Batch Digest",
+      "id": "7e0e27b6-0343-4751-b343-9563cfbf9168",
+      "name": "Format Hot Lead Record",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1504,
-        48
+        3168,
+        320
       ],
       "parameters": {
         "mode": "manual",
@@ -680,47 +1258,214 @@
         "assignments": {
           "assignments": [
             {
-              "id": "digest-total",
-              "name": "leadsSavedCount",
-              "value": "={{ $input.all().length }}",
+              "id": "hot-domain",
+              "name": "domain",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "hot-tier",
+              "name": "assignedTier",
+              "value": "hot_geo_lead",
+              "type": "string"
+            },
+            {
+              "id": "hot-hook",
+              "name": "assignedHook",
+              "value": "={{ $('AI Outreach Strategist').item.json.output.subjectLine + ' — ' + $('AI Outreach Strategist').item.json.output.recommendedAction }}",
+              "type": "string"
+            },
+            {
+              "id": "hot-trust",
+              "name": "trustScore",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.trustScore ?? 0 }}",
               "type": "number"
             },
             {
-              "id": "digest-hot",
-              "name": "hotGeoCandidates",
-              "value": "={{ $('Merge Trust & GEO Signals').all().filter(i => i.json.hasMx === true && (i.json.trustScore ?? 0) >= 70 && (i.json.aiReadinessScore ?? 0) < 85).map(i => i.json.domain).join(', ') || 'None in batch' }}",
+              "id": "hot-deliv",
+              "name": "deliverabilityRisk",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.deliverabilityRisk || 'low' }}",
               "type": "string"
             },
             {
-              "id": "digest-deliv",
-              "name": "deliverabilityRiskCount",
-              "value": "={{ $('Merge Trust & GEO Signals').all().filter(i => i.json.hasMx === true && (i.json.deliverabilityRisk === 'high' || (i.json.trustScore ?? 0) < 70)).length }}",
+              "id": "hot-mail",
+              "name": "mailProvider",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.mailProvider || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "hot-spf",
+              "name": "spfPolicy",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.spfPolicy || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "hot-dmarc",
+              "name": "dmarcPolicy",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.dmarcPolicy || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "hot-geo",
+              "name": "aiReadinessScore",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.aiReadinessScore ?? 0 }}",
               "type": "number"
             },
             {
-              "id": "digest-summary",
-              "name": "auditedSummary",
-              "value": "={{ $('Merge Trust & GEO Signals').all().map(i => i.json.domain + ' (Trust ' + (i.json.trustScore ?? 0) + ', GEO ' + (i.json.aiReadinessScore ?? 0) + ')').join(' | ') }}",
+              "id": "hot-grade",
+              "name": "readinessGrade",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.readinessGrade || '' }}",
               "type": "string"
             },
             {
-              "id": "digest-ts",
-              "name": "generatedAt",
-              "value": "={{ $now.toISO() }}",
-              "type": "string"
+              "id": "hot-llms",
+              "name": "hasLlmsTxt",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.hasLlmsTxt === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "hot-bot",
+              "name": "blocksAnyAiBot",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.blocksAnyAiBot === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "hot-schema",
+              "name": "hasSchemaJsonLd",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.hasSchemaJsonLd === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "hot-sec",
+              "name": "securityGaps",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.securityGaps || [] }}",
+              "type": "array"
+            },
+            {
+              "id": "hot-geog",
+              "name": "geoGaps",
+              "value": "={{ $('Merge KYB Compliance Data').item.json.geoGaps || [] }}",
+              "type": "array"
             }
           ]
         }
-      },
-      "executeOnce": true
+      }
+    },
+    {
+      "id": "cb52df82-5ae6-43ee-a92c-7ceafe802c30",
+      "name": "Format Nurture or Fix Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2256,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "std-domain",
+              "name": "domain",
+              "value": "={{ $json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "std-tier",
+              "name": "assignedTier",
+              "value": "={{ ($json.deliverabilityRisk === 'high' || ($json.trustScore ?? 0) < 70) ? 'deliverability_fix' : 'ai_ready_nurture' }}",
+              "type": "string"
+            },
+            {
+              "id": "std-hook",
+              "name": "assignedHook",
+              "value": "={{ ($json.deliverabilityRisk === 'high' || ($json.trustScore ?? 0) < 70) ? ('Deliverability remediation needed: Trust ' + ($json.trustScore ?? 0) + '/100, DMARC=' + ($json.dmarcPolicy || 'missing')) : ($json.outreachHook || 'Strong trust & GEO readiness — route to nurture CRM list.') }}",
+              "type": "string"
+            },
+            {
+              "id": "std-trust",
+              "name": "trustScore",
+              "value": "={{ $json.trustScore ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "std-deliv",
+              "name": "deliverabilityRisk",
+              "value": "={{ $json.deliverabilityRisk || \"unknown\" }}",
+              "type": "string"
+            },
+            {
+              "id": "std-mail",
+              "name": "mailProvider",
+              "value": "={{ $json.mailProvider || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "std-spf",
+              "name": "spfPolicy",
+              "value": "={{ $json.spfPolicy || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "std-dmarc",
+              "name": "dmarcPolicy",
+              "value": "={{ $json.dmarcPolicy || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "std-geo",
+              "name": "aiReadinessScore",
+              "value": "={{ $json.aiReadinessScore ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "std-grade",
+              "name": "readinessGrade",
+              "value": "={{ $json.readinessGrade || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "std-llms",
+              "name": "hasLlmsTxt",
+              "value": "={{ $json.hasLlmsTxt === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "std-bot",
+              "name": "blocksAnyAiBot",
+              "value": "={{ $json.blocksAnyAiBot === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "std-schema",
+              "name": "hasSchemaJsonLd",
+              "value": "={{ $json.hasSchemaJsonLd === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "std-sec",
+              "name": "securityGaps",
+              "value": "={{ $json.securityGaps || [] }}",
+              "type": "array"
+            },
+            {
+              "id": "std-geog",
+              "name": "geoGaps",
+              "value": "={{ $json.geoGaps || [] }}",
+              "type": "array"
+            }
+          ]
+        }
+      }
     }
   ],
   "connections": {
-    "Submit B2B Domains Form": {
+    "Submit B2B Prospect Batch": {
       "main": [
         [
           {
-            "node": "Profile Domain Trust",
+            "node": "Profile Domain Trust & DNS",
             "type": "main",
             "index": 0
           },
@@ -732,7 +1477,7 @@
         ]
       ]
     },
-    "Profile Domain Trust": {
+    "Profile Domain Trust & DNS": {
       "main": [
         [
           {
@@ -743,7 +1488,7 @@
         ],
         [
           {
-            "node": "Capture Upstream API Error",
+            "node": "Send Failure Alert to Slack",
             "type": "main",
             "index": 0
           }
@@ -754,7 +1499,7 @@
       "main": [
         [
           {
-            "node": "Keep Valid Enrichments",
+            "node": "Keep Valid Audits",
             "type": "main",
             "index": 0
           }
@@ -772,14 +1517,25 @@
         ],
         [
           {
-            "node": "Capture Upstream API Error",
+            "node": "Send Failure Alert to Slack",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Keep Valid Enrichments": {
+    "Catch Workflow Failures": {
+      "main": [
+        [
+          {
+            "node": "Send Failure Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Valid Audits": {
       "main": [
         [
           {
@@ -794,94 +1550,223 @@
       "main": [
         [
           {
-            "node": "Route Lead Priority",
+            "node": "Loop Per Reachable Lead",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Tag Unreachable Domain",
+            "node": "Archive Unreachable Domain",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Route Lead Priority": {
+    "Extract Entity for KYB Check": {
       "main": [
         [
           {
-            "node": "Draft Hot GEO Pitch",
+            "node": "Merge KYB Compliance Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Screen EU KYB & Sanctions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge KYB Compliance Data": {
+      "main": [
+        [
+          {
+            "node": "Segment by KYB, Trust & GEO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Per Reachable Lead": {
+      "main": [
+        [
+          {
+            "node": "Build Executive Batch Digest",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Tag Deliverability Fix",
+            "node": "Extract Entity for KYB Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen EU KYB & Sanctions": {
+      "main": [
+        [
+          {
+            "node": "Merge KYB Compliance Data",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Send Failure Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Segment by KYB, Trust & GEO": {
+      "main": [
+        [
+          {
+            "node": "Prepare Compliance Hold",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Tag Nurture Lead",
+            "node": "AI Outreach Strategist",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Nurture or Fix Record",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Draft Hot GEO Pitch": {
+    "Prepare Compliance Hold": {
       "main": [
         [
           {
-            "node": "Upsert Qualified Lead",
+            "node": "Alert Compliance on Slack",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Upsert Qualified Lead": {
+    "Alert Compliance on Slack": {
       "main": [
         [
           {
-            "node": "Build Batch Digest",
+            "node": "Upsert Lead to Data Table",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tag Deliverability Fix": {
+    "Upsert Lead to Data Table": {
       "main": [
         [
           {
-            "node": "Upsert Qualified Lead",
+            "node": "Loop Per Reachable Lead",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tag Nurture Lead": {
+    "AI Outreach Strategist": {
       "main": [
         [
           {
-            "node": "Upsert Qualified Lead",
+            "node": "Create Gmail Outreach Draft",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tag Unreachable Domain": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Outreach Strategist",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Email Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Outreach Strategist",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Outreach Draft": {
       "main": [
         [
           {
-            "node": "Upsert Qualified Lead",
+            "node": "Sync Hot Lead to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Hot Lead to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Sales on Slack": {
+      "main": [
+        [
+          {
+            "node": "Format Hot Lead Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Hot Lead Record": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead to Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Nurture or Fix Record": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead to Data Table",
             "type": "main",
             "index": 0
           }
@@ -898,27 +1783,37 @@
   },
   "nodeGroups": [
     {
-      "id": "ee87a442-8110-4b1e-917f-a9c678ec4743",
-      "name": "Merge & Status Filter",
+      "id": "3ff3adb8-08e6-449d-82f3-6ec5cd879a7e",
+      "name": "Deliverability & Gate",
       "nodeNames": [
         "Merge Trust & GEO Signals",
-        "Keep Valid Enrichments"
+        "Keep Valid Audits",
+        "Has Active Email MX?"
       ],
-      "description": "Combines domain trust with GEO metrics by domain and drops completely unreachable inputs"
+      "description": "Joins Trust & GEO streams by domain, validates scores, and filters out domains without active MX"
     },
     {
-      "id": "f12e3381-f952-4568-8634-df25ed17b903",
-      "name": "Qualification, Routing & Storage",
+      "id": "da6f7065-a05f-4555-98a1-175bb220dc01",
+      "name": "Compliance Hold",
       "nodeNames": [
-        "Has Active Email MX?",
-        "Tag Unreachable Domain",
-        "Route Lead Priority",
-        "Draft Hot GEO Pitch",
-        "Tag Deliverability Fix",
-        "Tag Nurture Lead",
-        "Upsert Qualified Lead"
+        "Prepare Compliance Hold",
+        "Alert Compliance on Slack"
       ],
-      "description": "Segments leads by MX, email security, and GEO score, writes custom hooks, and upserts to Data Table"
+      "description": "Formats high-risk KYB records and alerts the compliance team in Slack"
+    },
+    {
+      "id": "ec2fd36f-c03b-4c64-a51d-14f2e2a3b373",
+      "name": "AI Outreach, Gmail & CRM",
+      "nodeNames": [
+        "AI Outreach Strategist",
+        "Google Gemini Chat Model",
+        "Structured Email Schema",
+        "Create Gmail Outreach Draft",
+        "Sync Hot Lead to Google Sheets",
+        "Notify Sales on Slack",
+        "Format Hot Lead Record"
+      ],
+      "description": "Uses Gemini AI + Structured Output to draft Gmail emails, sync Google Sheets CRM, and alert Slack"
     }
   ]
-}
+            }
