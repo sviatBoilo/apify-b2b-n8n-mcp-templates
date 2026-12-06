@@ -1,7 +1,95 @@
 {
-  "name": "Monitor Daily EU, UK & Ukraine Public Tenders",
+  "name": "Monitor EU, UK & Ukraine Public Tenders with KYB Screening, AI Bid Briefs & Alerts",
   "nodes": [
     {
+      "id": "sticky-layout-1",
+      "name": "Setup & Credentials Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        40
+      ],
+      "parameters": {
+        "content": "## Daily EU, UK & Ukraine Public Tenders + KYB & AI Bid Engine\n\n### Setup Steps (5 Credentials)\n1. **Apify API Token** (`Simplified Custom Auth`): Header `Authorization: Bearer YOUR_APIFY_TOKEN` on both Apify HTTP nodes.\n2. **Google Gemini API**: Connect to both Gemini model nodes.\n3. **Gmail OAuth2**: Connect to `Create Gmail Bid Brief Draft`.\n4. **Google Sheets OAuth2**: Connect to `Sync Priority Tender to Sheets` (`Priority Bids`).\n5. **Slack Bot Token**: Connect to `#govtech-bids`, `#compliance-alerts`, and `#ops-alerts`.\n6. **n8n Data Table**: Create `Public Tenders` (9 columns) and bind in `Upsert Public Tenders Table`.",
+        "color": 7,
+        "width": 520,
+        "height": 580
+      }
+    },
+    {
+      "id": "sticky-layout-2",
+      "name": "Stage 1 Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ],
+      "parameters": {
+        "content": "### Stage 1: Daily Tender Fetch & Dedupe\nQueries EU TED, UK Find a Tender & Prozorro at 08:00 and filters valid new tenders.",
+        "color": 5,
+        "width": 1120,
+        "height": 400
+      }
+    },
+    {
+      "id": "sticky-layout-3",
+      "name": "Stage 2 Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -140
+      ],
+      "parameters": {
+        "content": "### Stage 2: Daily Digest & Buyer KYB Screening\nPosts aggregated Slack digest on loop done and screens each buyer against VIES/GLEIF/sanctions.",
+        "color": 4,
+        "width": 1080,
+        "height": 660
+      }
+    },
+    {
+      "id": "sticky-layout-4",
+      "name": "Stage 3 Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -120
+      ],
+      "parameters": {
+        "content": "### Stage 3: Risk Routing, Gemini AI Bid Brief & CRM Sync\nFlags buyer holds, writes Gemini bid briefs + Gmail/Sheets/Slack for priority IT tenders, and upserts all tenders.",
+        "color": 6,
+        "width": 2020,
+        "height": 1120
+      }
+    },
+    {
+      "id": "sticky-layout-5",
+      "name": "Stage 4 Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        520
+      ],
+      "parameters": {
+        "content": "### Stage 4: Error Handling & Ops Alerts\nCaptures runtime crashes and HTTP errors and posts to #ops-alerts.",
+        "color": 3,
+        "width": 660,
+        "height": 280
+      }
+    },
+    {
+      "id": "4a8f2de3-329d-46e2-aa01-371ea88ceba7",
+      "name": "Run Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        220
+      ],
       "parameters": {
         "rule": {
           "interval": [
@@ -10,41 +98,35 @@
             }
           ]
         }
-      },
-      "id": "9be5a9ee-53fc-4efd-8774-3356f4a4ea8c",
-      "name": "Run Daily at 08:00",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.4,
-      "position": [
-        0,
-        0
-      ]
+      }
     },
     {
+      "id": "ce949aed-cae5-4a0b-83ce-21ffed227b29",
+      "name": "Fetch New Public Tenders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        280,
+        220
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~public-tenders-monitor/run-sync-get-dataset-items",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpTemplatedCustomAuth",
         "sendBody": true,
+        "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { sources: [\"eu_ted\", \"uk_fts\", \"prozorro\"], cpvPrefixes: [\"72\", \"48\"], activeOnly: true, publishedWithinDays: 7, maxResults: 25, dedupeStoreName: \"tenders-daily-seen\" } }}",
+        "jsonBody": "={{ { sources: [\"eu_ted\", \"uk_fts\", \"prozorro\"], cpvPrefixes: [\"72\", \"48\"], activeOnly: true, publishedWithinDays: 7, maxResults: 25, includeDescription: true, dedupeStoreName: \"tenders-daily-seen\" } }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "5e78e377-b574-4691-9a4f-71697e7184ca",
-      "name": "Fetch New Public Tenders",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        224,
-        0
-      ],
+      "notes": "Calls sviat-boilo-tools/public-tenders-monitor synchronously with dedupeStoreName so only net-new tenders are returned and billed.",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "notes": "Calls sviat-boilo-tools/public-tenders-monitor synchronously and uses dedupeStoreName so only new tenders are returned and billed.",
+      "onError": "continueErrorOutput",
       "credentials": {
         "httpTemplatedCustomAuth": {
           "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
@@ -53,17 +135,33 @@
       }
     },
     {
+      "id": "e7eebe93-023c-421f-8b58-994e846512d7",
+      "name": "Keep Valid Tenders",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        560,
+        220
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "loose",
-            "version": 1
+            "version": 2
           },
           "conditions": [
             {
               "leftValue": "={{ $json.tenderId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.title }}",
               "operator": {
                 "type": "string",
                 "operation": "notEmpty"
@@ -74,18 +172,359 @@
           "combinator": "and"
         },
         "options": {}
-      },
-      "id": "659f6450-bbc7-4cdd-a507-d0a9fdfc0a16",
-      "name": "Keep Valid Tenders",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.4,
-      "position": [
-        448,
-        0
-      ]
+      }
     },
     {
+      "id": "c8f54117-b68f-49e5-8b8d-16802eddba3f",
+      "name": "Build Daily Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1160,
+        0
+      ],
       "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "digest-count",
+              "name": "totalSaved",
+              "value": "={{ $(\"Keep Valid Tenders\").all().length }}",
+              "type": "number"
+            },
+            {
+              "id": "digest-ts",
+              "name": "generatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "digest-text",
+              "name": "summaryDigest",
+              "value": "={{ \"Daily Public Tenders (\" + $(\"Keep Valid Tenders\").all().length + \" new):\\n\" + $(\"Keep Valid Tenders\").all().map(i => \"- [\" + i.json.countryCode + \"] \" + i.json.title + (i.json.valueText ? \" (\" + i.json.valueText + \")\" : \"\") + \" — \" + i.json.noticeUrl).join(\"\\n\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "5d6902dd-095c-4003-a1ab-2ca9e6ce9260",
+      "name": "Post Daily Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#govtech-bids"
+        },
+        "messageType": "text",
+        "text": "={{ $json.summaryDigest }}"
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "webhookId": "122dab05-d808-4212-a726-593207d16a0c"
+    },
+    {
+      "id": "3c2f917d-c408-4cfb-9d86-415a1c650533",
+      "name": "Prepare Buyer KYB Query",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1160,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "buyer-query",
+              "name": "buyerQuery",
+              "value": "={{ String($json.buyerName || $json.title || \"\").trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ccc026a3-8b72-428d-838c-e62e3bef9762",
+      "name": "Combine Tender & Buyer KYB",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1740,
+        240
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition"
+      }
+    },
+    {
+      "id": "5098e8ab-10f8-4956-a3e0-5e1c322b311b",
+      "name": "Loop Per Net-New Tender",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "id": "2e7850d1-5c0a-4eed-8a5e-a899c8c9989c",
+      "name": "Screen Buyer via EU KYB API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/Sviat-boilo-tools~eu-kyb-compliance-screener/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { entities: [ $json.buyerQuery ], checkVies: true, checkGleif: true, checkSanctions: true } }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "notes": "Verifies procuring buyer against EU VIES VAT, GLEIF LEI, and OFAC/UN sanctions.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "REPLACE_WITH_YOUR_APIFY_CREDENTIAL_ID",
+          "name": "Apify API Token (Simplified Custom Auth)"
+        }
+      }
+    },
+    {
+      "id": "e7290126-4508-4268-8fb3-62dff465b876",
+      "name": "Classify Bid Priority & Risk",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2280,
+        260
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Buyer Compliance Hold",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.sanctionsHit }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": true
+                  },
+                  {
+                    "leftValue": "={{ $json.riskLevel }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "high"
+                  }
+                ],
+                "combinator": "or"
+              }
+            },
+            {
+              "outputKey": "Priority IT Bid",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estimatedValue ?? 0 }}",
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    },
+                    "rightValue": 25000
+                  },
+                  {
+                    "leftValue": "={{ $json.sourcePortal }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "eu_ted"
+                  },
+                  {
+                    "leftValue": "={{ $json.sourcePortal }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "uk_fts"
+                  }
+                ],
+                "combinator": "or"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Standard Tender"
+        }
+      }
+    },
+    {
+      "id": "4a827dbc-1484-4086-8417-acb6b67aa2eb",
+      "name": "Alert Compliance on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2560,
+        60
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#compliance-alerts"
+        },
+        "messageType": "text",
+        "text": "={{ \"Buyer KYB Hold on tender \" + $(\"Combine Tender & Buyer KYB\").item.json.tenderId + \": \" + $(\"Combine Tender & Buyer KYB\").item.json.buyerName + \" — review sanctions/risk before bidding. \" + $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "webhookId": "c5fe26dc-4594-46de-8251-e3088a8d9eb2"
+    },
+    {
+      "id": "bc428734-171b-45ba-80fa-616f8a8e9bb6",
+      "name": "Prepare Buyer Compliance Hold",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2840,
+        60
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c-id",
+              "name": "tenderId",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.tenderId }}",
+              "type": "string"
+            },
+            {
+              "id": "c-portal",
+              "name": "sourcePortal",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.sourcePortal }}",
+              "type": "string"
+            },
+            {
+              "id": "c-country",
+              "name": "countryCode",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.countryCode || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c-title",
+              "name": "title",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "c-buyer",
+              "name": "buyerName",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.buyerName || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c-val",
+              "name": "valueText",
+              "value": "={{ \"[COMPLIANCE HOLD] \" + ($(\"Combine Tender & Buyer KYB\").item.json.valueText || \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "c-cpv",
+              "name": "cpvCodes_object",
+              "value": "={{ JSON.stringify($(\"Combine Tender & Buyer KYB\").item.json.cpvCodes || []) }}",
+              "type": "string"
+            },
+            {
+              "id": "c-deadline",
+              "name": "deadlineAt",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.deadlineAt || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c-url",
+              "name": "noticeUrl",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl || \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ded42200-a61e-4aef-bb88-78b13dabcf78",
+      "name": "Upsert Public Tenders Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4000,
+        280
+      ],
+      "parameters": {
+        "resource": "row",
         "operation": "upsert",
         "dataTableId": {
           "__rl": true,
@@ -98,22 +537,23 @@
           "conditions": [
             {
               "keyName": "tenderId",
-              "keyValue": "={{ $('Keep Valid Tenders').item.json.tenderId }}"
+              "condition": "eq",
+              "keyValue": "={{ $json.tenderId }}"
             }
           ]
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "tenderId": "={{ $('Keep Valid Tenders').item.json.tenderId }}",
-            "sourcePortal": "={{ $('Keep Valid Tenders').item.json.sourcePortal }}",
-            "countryCode": "={{ $('Keep Valid Tenders').item.json.countryCode }}",
-            "title": "={{ $('Keep Valid Tenders').item.json.title }}",
-            "buyerName": "={{ $('Keep Valid Tenders').item.json.buyerName }}",
-            "valueText": "={{ $('Keep Valid Tenders').item.json.valueText || '' }}",
-            "cpvCodes_object": "={{ JSON.stringify($('Keep Valid Tenders').item.json.cpvCodes || []) }}",
-            "deadlineAt": "={{ $('Keep Valid Tenders').item.json.deadlineAt || '' }}",
-            "noticeUrl": "={{ $('Keep Valid Tenders').item.json.noticeUrl }}"
+            "tenderId": "={{ $json.tenderId }}",
+            "sourcePortal": "={{ $json.sourcePortal }}",
+            "countryCode": "={{ $json.countryCode || \"\" }}",
+            "title": "={{ $json.title }}",
+            "buyerName": "={{ $json.buyerName || \"\" }}",
+            "valueText": "={{ $json.valueText || \"\" }}",
+            "cpvCodes_object": "={{ $json.cpvCodes_object || \"[]\" }}",
+            "deadlineAt": "={{ $json.deadlineAt || \"\" }}",
+            "noticeUrl": "={{ $json.noticeUrl || \"\" }}"
           },
           "schema": [
             {
@@ -200,83 +640,445 @@
           ]
         },
         "options": {}
-      },
-      "id": "cd09dc81-d2b1-4c14-8c4a-1e8ae250419b",
-      "name": "Upsert Public Tenders Table",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        672,
-        0
-      ]
+      }
     },
     {
+      "id": "a4b057be-a6cc-4afb-806f-3fdf64530f7f",
+      "name": "AI Bid & Proposal Strategist",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2560,
+        280
+      ],
       "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Prepare an internal go/no-go tender brief and proposal kick-off email draft.\\nPortal: \" + $json.sourcePortal + \" (\" + $json.countryCode + \")\\nTitle: \" + $json.title + \"\\nBuyer: \" + $json.buyerName + \" (KYB verified=\" + ($json.verified === true) + \", LEI=\" + ($json.lei || \"N/A\") + \", riskLevel=\" + ($json.riskLevel || \"unknown\") + \")\\nEstimated Value: \" + ($json.valueText || \"Not disclosed\") + \"\\nDeadline: \" + ($json.deadlineAt || \"Not disclosed\") + \"\\nURL: \" + $json.noticeUrl + \"\\nDescription: \" + ($json.description || \"N/A\") }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are a GovTech bid strategist. Keep emailDraft concise (under 120 words), highlight concrete scope requirements, deadline urgency, buyer KYB status, and never invent values not present in the input."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1729a4d8-e727-4bc3-ab37-4a647d879666",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        500
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.25,
+          "maxOutputTokens": 900
+        }
+      }
+    },
+    {
+      "id": "168f75c0-83ae-4ef8-812d-94c5a183cb0d",
+      "name": "Structured Bid Brief Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2700,
+        500
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"subjectLine\":\"Go/No-Go Bid Brief: Cloud Platform Tender\",\"emailDraft\":\"Hi team, summary of scope, deadline, KYB check, and recommended proposal angle...\",\"fitScore\":86,\"recommendedNextStep\":\"Assign solution architect and download tender specs\"}",
+        "autoFix": true
+      }
+    },
+    {
+      "id": "ccd0a6cc-4d9f-4c2d-b16d-f5efc2e45a37",
+      "name": "Gemini JSON Repair Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2700,
+        680
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0,
+          "maxOutputTokens": 500
+        }
+      }
+    },
+    {
+      "id": "7df81ccd-bb89-43db-8bbe-ffd573f0d9e3",
+      "name": "Create Gmail Bid Brief Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2900,
+        280
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.output.subjectLine }}",
+        "emailType": "text",
+        "message": "={{ $json.output.emailDraft + \"\\n\\nNext Step: \" + $json.output.recommendedNextStep + \"\\nTender URL: \" + $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "webhookId": "09df92b9-6e95-4aa8-b060-85e6974213d6"
+    },
+    {
+      "id": "bd4c7806-37a7-40fb-ad80-a2b3d126f30f",
+      "name": "Sync Priority Tender to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3160,
+        280
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "GovTech Public Tenders CRM"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Priority Bids"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "tenderId"
+          ],
+          "value": {
+            "tenderId": "={{ $(\"Combine Tender & Buyer KYB\").item.json.tenderId }}",
+            "sourcePortal": "={{ $(\"Combine Tender & Buyer KYB\").item.json.sourcePortal }}",
+            "countryCode": "={{ $(\"Combine Tender & Buyer KYB\").item.json.countryCode }}",
+            "title": "={{ $(\"Combine Tender & Buyer KYB\").item.json.title }}",
+            "buyerName": "={{ $(\"Combine Tender & Buyer KYB\").item.json.buyerName }}",
+            "buyerKybVerified": "={{ $(\"Combine Tender & Buyer KYB\").item.json.verified === true }}",
+            "valueText": "={{ $(\"Combine Tender & Buyer KYB\").item.json.valueText || \"\" }}",
+            "aiFitScore": "={{ $(\"AI Bid & Proposal Strategist\").item.json.output.fitScore ?? 80 }}",
+            "deadlineAt": "={{ $(\"Combine Tender & Buyer KYB\").item.json.deadlineAt || \"\" }}",
+            "noticeUrl": "={{ $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl }}"
+          },
+          "schema": [
+            {
+              "id": "tenderId",
+              "displayName": "tenderId",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourcePortal",
+              "displayName": "sourcePortal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "countryCode",
+              "displayName": "countryCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "buyerName",
+              "displayName": "buyerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "buyerKybVerified",
+              "displayName": "buyerKybVerified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "valueText",
+              "displayName": "valueText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "aiFitScore",
+              "displayName": "aiFitScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "deadlineAt",
+              "displayName": "deadlineAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "noticeUrl",
+              "displayName": "noticeUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "65957c1d-6d25-4aa4-9e79-07a736ce89a7",
+      "name": "Notify Bid Team on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        3420,
+        280
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#govtech-bids"
+        },
+        "messageType": "text",
+        "text": "={{ \"Priority Tender [\" + $(\"Combine Tender & Buyer KYB\").item.json.countryCode + \"] Fit \" + ($(\"AI Bid & Proposal Strategist\").item.json.output.fitScore ?? 80) + \"/100: \" + $(\"Combine Tender & Buyer KYB\").item.json.title + \" (\" + ($(\"Combine Tender & Buyer KYB\").item.json.valueText || \"N/A\") + \") — \" + $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "webhookId": "1c78658c-ffaa-4ba8-866d-898c7e2a55a2"
+    },
+    {
+      "id": "95fe1b24-ed8a-4bf0-beb7-a4231a96c894",
+      "name": "Format Priority Tender Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3680,
+        280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
         "assignments": {
           "assignments": [
             {
-              "id": "total-tenders",
-              "name": "totalSaved",
-              "value": "={{ $('Keep Valid Tenders').all().length }}",
-              "type": "number"
-            },
-            {
-              "id": "generated-at",
-              "name": "generatedAt",
-              "value": "={{ $now.toISO() }}",
+              "id": "p-id",
+              "name": "tenderId",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.tenderId }}",
               "type": "string"
             },
             {
-              "id": "summary-digest",
-              "name": "summaryDigest",
-              "value": "={{ 'Daily Public Tenders (' + $('Keep Valid Tenders').all().length + ' new):\\n' + $('Keep Valid Tenders').all().map(i => '- [' + i.json.countryCode + '] ' + i.json.title + (i.json.valueText ? ' (' + i.json.valueText + ')' : '') + ' — ' + i.json.noticeUrl).join('\\n') }}",
+              "id": "p-portal",
+              "name": "sourcePortal",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.sourcePortal }}",
+              "type": "string"
+            },
+            {
+              "id": "p-country",
+              "name": "countryCode",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.countryCode || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "p-title",
+              "name": "title",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "p-buyer",
+              "name": "buyerName",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.buyerName || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "p-val",
+              "name": "valueText",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.valueText || (\"Fit \" + ($(\"AI Bid & Proposal Strategist\").item.json.output.fitScore ?? 80) + \"/100\") }}",
+              "type": "string"
+            },
+            {
+              "id": "p-cpv",
+              "name": "cpvCodes_object",
+              "value": "={{ JSON.stringify($(\"Combine Tender & Buyer KYB\").item.json.cpvCodes || []) }}",
+              "type": "string"
+            },
+            {
+              "id": "p-deadline",
+              "name": "deadlineAt",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.deadlineAt || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "p-url",
+              "name": "noticeUrl",
+              "value": "={{ $(\"Combine Tender & Buyer KYB\").item.json.noticeUrl || \"\" }}",
               "type": "string"
             }
           ]
         },
         "options": {}
-      },
-      "id": "8d1c81e3-0fed-4c16-8480-3fc54a9aef96",
-      "name": "Build Summary Digest",
+      }
+    },
+    {
+      "id": "4ecba148-c992-4ef0-bb3d-208275f3ed17",
+      "name": "Format Standard Tender Record",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        896,
-        0
+        2560,
+        860
       ],
-      "executeOnce": true
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s-id",
+              "name": "tenderId",
+              "value": "={{ $json.tenderId }}",
+              "type": "string"
+            },
+            {
+              "id": "s-portal",
+              "name": "sourcePortal",
+              "value": "={{ $json.sourcePortal }}",
+              "type": "string"
+            },
+            {
+              "id": "s-country",
+              "name": "countryCode",
+              "value": "={{ $json.countryCode || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s-title",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "s-buyer",
+              "name": "buyerName",
+              "value": "={{ $json.buyerName || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s-val",
+              "name": "valueText",
+              "value": "={{ $json.valueText || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s-cpv",
+              "name": "cpvCodes_object",
+              "value": "={{ JSON.stringify($json.cpvCodes || []) }}",
+              "type": "string"
+            },
+            {
+              "id": "s-deadline",
+              "name": "deadlineAt",
+              "value": "={{ $json.deadlineAt || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s-url",
+              "name": "noticeUrl",
+              "value": "={{ $json.noticeUrl || \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "content": "### Apify & Data Table Setup\n1. Create a Custom Auth credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`) on Fetch New Public Tenders.\n2. Create a Data Table named \"Public Tenders\" and select it in Upsert Public Tenders Table.",
-        "height": 272,
-        "width": 832,
-        "color": 7
-      },
-      "id": "fb5d923c-f11a-4a0a-8e0a-04c4b84b7de7",
-      "name": "Sticky Note 30bae92f",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "id": "da936a9c-f668-491d-b6f7-20d69d2d492e",
+      "name": "Send Failure Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
       "position": [
-        192,
-        -96
-      ]
+        340,
+        640
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#ops-alerts"
+        },
+        "messageType": "text",
+        "text": "={{ \"Public Tenders Pipeline Error: \" + ($json.execution?.error?.message || $json.error?.message || $json.message || \"Upstream API failure\") + \" at \" + $now.toISO() }}"
+      },
+      "webhookId": "5ea6cfaa-1c50-4ef7-a100-a13b08ab9814"
     },
     {
-      "parameters": {
-        "content": "## Monitor EU TED, UK Find a Tender & Ukraine Prozorro Public Tenders\n\n### Who it's for\nGovTech vendors, IT agencies, and B2B sales teams tracking software & IT procurement contracts across Europe, the UK, and Ukraine.\n\n### Setup (3 steps)\n1. Activate **Public Tenders Monitor** on Apify (`https://apify.com/sviat-boilo-tools/public-tenders-monitor`) and copy your API token.\n2. In **Fetch New Public Tenders**, create a **Custom Auth** credential (`{\"headers\":{\"Authorization\":\"Bearer YOUR_APIFY_TOKEN\"}}`).\n3. Create an n8n **Data Table** named `Public Tenders` with string columns: `tenderId`, `sourcePortal`, `countryCode`, `title`, `buyerName`, `valueText`, `cpvCodes_object`, `deadlineAt`, `noticeUrl`, and select it in **Upsert Public Tenders Table**.\n\n### Customize\n- Edit `cpvPrefixes` (`[\"72\", \"48\"]` = IT/Software), `sources`, or `publishedWithinDays` in **Fetch New Public Tenders**.\n- Connect Slack, Telegram, or Gmail after **Build Summary Digest** to deliver daily alerts.",
-        "height": 340,
-        "width": 1056,
-        "color": 5
-      },
-      "id": "a4d91c78-8b2d-4c11-94c6-21a0f5f2e910",
-      "name": "Documentation Note",
-      "type": "n8n-nodes-base.stickyNote",
+      "id": "666e7065-b7d8-4a39-937f-425e4a197d1d",
+      "name": "Catch Workflow Failures",
+      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        210
-      ]
+        40,
+        640
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
@@ -299,10 +1101,138 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Send Failure Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Keep Valid Tenders": {
+      "main": [
+        [
+          {
+            "node": "Loop Per Net-New Tender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Daily Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Daily Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Buyer KYB Query": {
+      "main": [
+        [
+          {
+            "node": "Combine Tender & Buyer KYB",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Screen Buyer via EU KYB API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Tender & Buyer KYB": {
+      "main": [
+        [
+          {
+            "node": "Classify Bid Priority & Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Per Net-New Tender": {
+      "main": [
+        [
+          {
+            "node": "Build Daily Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Buyer KYB Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen Buyer via EU KYB API": {
+      "main": [
+        [
+          {
+            "node": "Combine Tender & Buyer KYB",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Send Failure Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Bid Priority & Risk": {
+      "main": [
+        [
+          {
+            "node": "Alert Compliance on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Bid & Proposal Strategist",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Standard Tender Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Compliance on Slack": {
+      "main": [
+        [
+          {
+            "node": "Prepare Buyer Compliance Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Buyer Compliance Hold": {
       "main": [
         [
           {
@@ -317,7 +1247,117 @@
       "main": [
         [
           {
-            "node": "Build Summary Digest",
+            "node": "Loop Per Net-New Tender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Bid & Proposal Strategist": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Bid Brief Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Bid & Proposal Strategist",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Bid Brief Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Bid & Proposal Strategist",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini JSON Repair Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Bid Brief Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Bid Brief Draft": {
+      "main": [
+        [
+          {
+            "node": "Sync Priority Tender to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Priority Tender to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Notify Bid Team on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Bid Team on Slack": {
+      "main": [
+        [
+          {
+            "node": "Format Priority Tender Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Priority Tender Record": {
+      "main": [
+        [
+          {
+            "node": "Upsert Public Tenders Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Standard Tender Record": {
+      "main": [
+        [
+          {
+            "node": "Upsert Public Tenders Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catch Workflow Failures": {
+      "main": [
+        [
+          {
+            "node": "Send Failure Alert to Slack",
             "type": "main",
             "index": 0
           }
@@ -325,11 +1365,47 @@
       ]
     }
   },
+  "pinData": {},
   "settings": {
     "executionOrder": "v1",
     "timezone": "Europe/Berlin"
   },
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "nodeGroups": [
+    {
+      "id": "0e192f2f-eda6-47d2-9f26-97745be2ce37",
+      "name": "Daily Digest Summary",
+      "nodeNames": [
+        "Build Daily Digest",
+        "Post Daily Digest to Slack"
+      ],
+      "description": "Aggregates all valid new tenders once per run and posts the daily summary to Slack"
+    },
+    {
+      "id": "0dd9ef4a-a893-400e-b7f9-4c8204ce6bd7",
+      "name": "Buyer Compliance Hold",
+      "nodeNames": [
+        "Alert Compliance on Slack",
+        "Prepare Buyer Compliance Hold"
+      ],
+      "description": "Flags sanctioned or high-risk buyers in #compliance-alerts before normalizing record"
+    },
+    {
+      "id": "406df4ee-ef56-496b-a08a-a41f227b8180",
+      "name": "AI Bid Brief & CRM Sync",
+      "nodeNames": [
+        "AI Bid & Proposal Strategist",
+        "Google Gemini Chat Model",
+        "Gemini JSON Repair Model",
+        "Structured Bid Brief Schema",
+        "Create Gmail Bid Brief Draft",
+        "Sync Priority Tender to Sheets",
+        "Notify Bid Team on Slack",
+        "Format Priority Tender Record"
+      ],
+      "description": "Generates Gemini bid brief, saves Gmail draft, updates Google Sheets, and pings #govtech-bids"
+    }
+  ]
 }
